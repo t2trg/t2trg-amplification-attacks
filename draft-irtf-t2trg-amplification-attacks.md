@@ -262,7 +262,8 @@ as /.well-known/core reduce the amplification factor.
 
 ## Amplification Attacks using Observe
 
-Amplification factors can be significantly worse when combined with observe {{RFC7641}}. As a single request can result in multiple responses from the server, the amplification factors can be very large.
+Amplification factors can be significantly worse when combined with observe {{RFC7641}}.
+As a single request can result in multiple responses from the server, the amplification factors can be very large.
 
 An amplification attack using observe is illustrated in
 {{ampmulti_obs}}. If each notification response is c times larger than the registration
