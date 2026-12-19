@@ -720,7 +720,8 @@ implementation-specific threshold, but does not give any values.
 
 QUIC {{RFC9000}} mandates that "an endpoint MUST limit the amount of data it sends
 to the unvalidated address to three times the amount of data received from that
-address". The requirement is unconditional for an endpoint that responds to packets from an unvalidated address. This approach should be seen as current best practice
+address". The requirement is unconditional for an endpoint that responds to packets
+from an unvalidated address. This approach should be seen as current best practice
 for non-constrained devices.
 
 While it is clear when a QUIC implementation violates the requirement in {{RFC9000}}, it
