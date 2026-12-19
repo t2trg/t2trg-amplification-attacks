@@ -17,28 +17,32 @@ using a spoofed source address. This document gives examples of different
 theoretical amplification attacks using the Constrained Application Protocol
 (CoAP). The goal with this document is to raise awareness and
 to motivate generic and protocol-specific recommendations on the usage of
-CoAP. Some of the discussed attacks can be mitigated by not using
-NoSec or by using the Echo option. 
+CoAP. For each type of attack, the document describes mitigations, such as
+not using NoSec, validating the address of the peer with the Echo option
+or a return routability check, and limiting what an unvalidated peer can
+trigger. 
     " name="description">
-<meta content="xml2rfc 3.25.0" name="generator">
-<meta content="next generation" name="keyword">
-<meta content="unicorn" name="keyword">
-<meta content="sparkling distributed ledger" name="keyword">
+<meta content="xml2rfc 3.35.0" name="generator">
+<meta content="CoAP" name="keyword">
+<meta content="amplification" name="keyword">
+<meta content="denial of service" name="keyword">
+<meta content="DDoS" name="keyword">
+<meta content="Internet of Things" name="keyword">
 <meta content="draft-irtf-t2trg-amplification-attacks-latest" name="ietf.draft">
 <!-- Generator version information:
-  xml2rfc 3.25.0
-    Python 3.12.7
-    ConfigArgParse 1.7
+  xml2rfc 3.35.0
+    Python 3.14.10
+    ConfigArgParse 1.10.2
     google-i18n-address 3.1.1
-    intervaltree 3.1.0
-    Jinja2 3.1.4
-    lxml 5.3.0
-    platformdirs 4.3.6
-    pycountry 22.3.5
-    PyYAML 6.0.1
-    requests 2.32.3
-    setuptools 70.3.0
-    wcwidth 0.2.13
+    intervaltree 3.2.1
+    Jinja2 3.1.6
+    lxml 6.2.1
+    natsort 8.4.0
+    platformdirs 4.14.9
+    pycountry 24.6.1
+    PyYAML 6.0.4
+    requests 2.34.2
+    wcwidth 0.9.6
 -->
 <link href="draft-irtf-t2trg-amplification-attacks.xml" rel="alternate" type="application/rfc+xml">
 <link href="#copyright" rel="license">
@@ -74,7 +78,6 @@ NoSec or by using the Echo option.
   src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-latin-ext.woff2') format('woff2');
   unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
-
 @font-face {
   font-family: 'Lora';
   font-style: italic;
@@ -123,7 +126,6 @@ NoSec or by using the Echo option.
   src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
-
 @font-face {
   font-family: 'Lora';
   font-style: normal;
@@ -179,7 +181,7 @@ NoSec or by using the Echo option.
   font-weight: 400;
   font-display: swap;
   src: local('Oxygen Mono'), local('OxygenMono-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/oxygenmono-regular-latin-ext.woff2') format('woff2');
-  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
   font-family: 'Oxygen Mono';
@@ -187,7 +189,7 @@ NoSec or by using the Echo option.
   font-weight: 400;
   font-display: swap;
   src: local('Oxygen Mono'), local('OxygenMono-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/oxygenmono-regular-latin.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
@@ -304,16 +306,19 @@ h1, h2, h3, h4, h5, h6 {
   font-size-adjust: 0.5;
   color: var(--title-color);
 }
-h1#title {
-  font-size: 32px;
-  line-height: 40px;
-  clear: both;
-}
-h1#title, h1#rfcnum {
-  margin: 1.5em 0 0.2em;
-}
-h1#rfcnum + h1#title {
-  margin: 0.2em 0;
+h1 {
+  &#title {
+    font-size: 32px;
+    line-height: 40px;
+    clear: both;
+    margin: 1.5em 0 0.2em;
+  }
+  &#rfcnum {
+    margin: 1.5em 0 0.2em;
+    & + h1#title {
+      margin: 0.2em 0;
+    }
+  }
 }
 
 h1, h2, h3 {
@@ -333,10 +338,10 @@ h4, h5, h6 {
 #abstract+p {
   font-size: 18px;
   line-height: 24px;
-}
-#abstract+p code, #abstract+p samp, #abstract+p tt {
-  font-size: 16px;
-  line-height: 0;
+  & code, & samp, & tt {
+    font-size: 16px;
+    line-height: 0;
+  }
 }
 
 p {
@@ -347,59 +352,59 @@ p {
 div {
   margin: 0;
 }
-.alignRight.art-text {
-  background-color: var(--highlight-color);
-  border: 1px solid var(--line-color);
-  border-radius: 3px;
-  padding: 0.5em 1em 0;
-  margin-bottom: 0.5em;
-}
-.alignRight.art-text pre {
-  padding: 0;
-  width: auto;
-}
 .alignRight {
   margin: 1em 0;
-}
-.alignRight > *:first-child {
-  border: none;
-  margin: 0;
-  float: right;
-  clear: both;
-}
-.alignRight > *:nth-child(2) {
-  clear: both;
-  display: block;
-  border: none;
+  &.art-text {
+    background-color: var(--highlight-color);
+    border: 1px solid var(--line-color);
+    border-radius: 3px;
+    padding: 0.5em 1em 0;
+    margin-bottom: 0.5em;
+    & pre {
+      padding: 0;
+      width: auto;
+    }
+  }
+  & > *:first-child {
+    border: none;
+    margin: 0;
+    float: right;
+    clear: both;
+  }
+  & > *:nth-child(2) {
+    clear: both;
+    display: block;
+    border: none;
+  }
 }
 svg {
   display: block;
-}
-/* font-family isn't space-separated, but =~ will have to do */
-svg[font-family~="monospace" i], svg [font-family~="monospace" i] {
-  font-family: var(--font-mono);
-}
-.alignCenter.art-text {
-  background-color: var(--highlight-color);
-  border: 1px solid var(--line-color);
-  border-radius: 3px;
-  padding: 0.5em 1em 0;
-  margin-bottom: 0.5em;
-}
-.alignCenter.art-text pre {
-  padding: 0;
-  width: auto;
+  /* font-family isn't space-separated, but =~ will have to do */
+  &[font-family~="monospace" i], & [font-family~="monospace" i] {
+    font-family: var(--font-mono);
+  }
 }
 .alignCenter {
   margin: 1em 0;
-}
-.alignCenter > *:first-child {
-  border: none;
-  /* this isn't optimal, but it's an existence proof.  PrinceXML doesn't
-     support flexbox yet.
-  */
-  display: table;
-  margin: 0 auto;
+  &.art-text {
+    background-color: var(--highlight-color);
+    border: 1px solid var(--line-color);
+    border-radius: 3px;
+    padding: 0.5em 1em 0;
+    margin-bottom: 0.5em;
+    & pre {
+      padding: 0;
+      width: auto;
+    }
+  }
+  & > *:first-child {
+    border: none;
+    /* this isn't optimal, but it's an existence proof.  PrinceXML doesn't
+       support flexbox yet.
+    */
+    display: table;
+    margin: 0 auto;
+  }
 }
 
 /* lists */
@@ -437,26 +442,25 @@ dl {
     --indent: 5ch;
     & > dt {
       min-width: calc(var(--indent) - 2ch);
+      float: none;
     }
-  }
-  &.olPercent > dt {
-    float: none;
   }
 
   dl > dd > & {
     margin-top: 0.5em;
     margin-bottom: 0;
   }
-}
-dl > dt {
-  float: left;
-  margin-right: 2ch;
-  min-width: 8ch;
-}
-dl > dd {
-  margin-bottom: .8em;
-  margin-left: var(--indent) !important; /* stupid element overrides */
-  min-height: 2ex;
+
+  &:not(.dlNewline) > dt {
+    float: left;
+    margin-right: 2ch;
+    min-width: 8ch;
+  }
+  & > dd {
+    margin-bottom: .8em;
+    margin-left: var(--indent) !important; /* stupid element overrides */
+    min-height: 2ex;
+  }
 }
 :is(dl.compact, .dlCompact) > dd {
   margin-bottom: 0;
@@ -472,20 +476,22 @@ dl > dd {
 }
 
 /* links */
-a, a[href].selfRef:hover {
+a {
   text-decoration: none;
+  &[href] {
+    color: var(--link-color);
+    &:hover { text-decoration: underline; }
+    &.selfRef {
+      color: var(--text-color);
+      &:hover {
+        text-decoration: none;
+        background-color: var(--highlight-color);
+      }
+    }
+  }
 }
-a[href] {
-  color: var(--link-color);
-}
-a[href].selfRef, .iref + a[href].internal {
+.iref + a[href].internal {
   color: var(--text-color);
-}
-a[href]:hover {
-  text-decoration: underline;
-}
-a[href].selfRef:hover {
-  background-color: var(--highlight-color);
 }
 a.xref:is(.cite, .auto), :is(#status-of-memo, #copyright) a {
   white-space: nowrap;
@@ -521,9 +527,9 @@ img {
 figure {
   margin: 0.5em 0;
   padding: 0;
-}
-figure blockquote {
-  margin: 0.8em 0.4em 0.4em;
+  & blockquote {
+    margin: 0.8em 0.4em 0.4em;
+  }
 }
 figcaption, caption {
   font-style: italic;
@@ -533,21 +539,27 @@ figcaption, caption {
 }
 @media screen {
   /* Auto-collapse boilerplate. */
-  :is(#status-of-memo, #copyright) p {
-    margin: -2px 0;
-    max-height: 0;
-    transition: max-height 2s ease, margin 0.5s ease 0.5s;
-    overflow: hidden;
-  }
-  :is(#status-of-memo, #copyright):hover p,
-  :is(#status-of-memo, #copyright) h2:target ~ p {
-    margin: 0.5em 0;
-    max-height: 500px;
-    overflow: auto;
+  :is(#status-of-memo, #copyright) {
+    & p {
+      margin: -2px 0;
+      max-height: 0;
+      transition: max-height 2s ease, margin 0.5s ease 0.5s;
+      overflow: hidden;
+    }
+    &:hover p,
+    & h2:target ~ p {
+      margin: 0.5em 0;
+      max-height: 500px;
+      overflow: auto;
+    }
   }
   pre, svg {
     display: inline-block;
-    overflow-x: auto;
+    /* In the horizontal direction, sometimes people make over-sized figures.
+       Scrollbars for those is therefore necessary: auto adds them as necessary..
+       In the vertical direction, the line-height can combine with the font
+       asender/descender height to produce scrollbars: hidden avoids that. */
+    overflow: auto hidden;
   }
   pre {
     max-width: 100%;
@@ -575,6 +587,7 @@ aside, blockquote {
 }
 blockquote {
   margin: 1em 0;
+  border-left: 2px var(--pilcrow-strong) solid;
 }
 cite {
   display: block;
@@ -588,25 +601,17 @@ table {
   max-width: 100%;
   margin: 0 0 1em;
   border-collapse: collapse;
-}
-table.right {
-  margin-left: auto;
-}
-table.center {
-  margin-left: auto;
-  margin-right: auto;
-}
-table.left {
-  margin-right: auto;
-}
-table .text-left {
-  text-align: left;
-}
-table .text-center {
-  text-align: center;
-}
-table .text-right {
-  text-align: right;
+  &.right { margin-left: auto; }
+  &.center { margin-left: auto; margin-right: auto; }
+  &.left { margin-right: auto; }
+  & .text-left { text-align: left; }
+  & .text-center { text-align: center; }
+  & .text-right { text-align: right; }
+  & caption {
+    margin: 0;
+    padding: 3px 0 3px 1em;
+  }
+  & p { margin: 0; }
 }
 
 thead, tbody {
@@ -626,13 +631,6 @@ th {
 :is(tr:nth-child(2n+1), thead+tbody > tr:nth-child(2n)) > td {
   background-color: var(--highlight-color);
 }
-table caption {
-  margin: 0;
-  padding: 3px 0 3px 1em;
-}
-table p {
-  margin: 0;
-}
 
 /* pilcrow */
 a.pilcrow {
@@ -643,18 +641,16 @@ a.pilcrow {
     color: var(--pilcrow-weak);
     &:hover { text-decoration: none; }
   }
-}
-@media not print {
-  :hover > a.pilcrow {
-    opacity: 1;
+  @media not print {
+    :hover > &, &:focus {
+      opacity: 1;
+    }
+    &[href]:hover {
+      color: var(--pilcrow-strong);
+      background-color: transparent;
+    }
   }
-  a.pilcrow[href]:hover {
-    color: var(--pilcrow-strong);
-    background-color: transparent;
-  }
-}
-@media print {
-  a.pilcrow {
+  @media print {
     display: none;
   }
 }
@@ -713,9 +709,9 @@ sub, sup {
   font-size: 0.9em;
   font-style: italic;
   margin-top: 2em;
-}
-.docInfo .prepared {
-  float: right;
+  & .prepared {
+    float: right;
+  }
 }
 
 /* table of contents */
@@ -805,23 +801,27 @@ hr.addr {
   max-width: calc(100% - 16px);
 }
 @media (min-width: 500px) {
-  #authors-addresses > section {
-    column-count: 2;
-    column-gap: 20px;
-  }
-  #authors-addresses > section > h2 {
-    column-span: all;
-  }
-  /* hack for break-inside: avoid-column */
-  #authors-addresses address {
-    display: inline-block;
-    break-inside: avoid-column;
+  #authors-addresses {
+    & > section {
+      column-count: 2;
+      column-gap: 20px;
+    }
+    & > section > h2 {
+      column-span: all;
+    }
+    /* hack for break-inside: avoid-column */
+    & address {
+      display: inline-block;
+      break-inside: avoid-column;
+    }
   }
 }
 
 /* Comments */
-.rfcEditorRemove p:first-of-type {
-  font-style: italic;
+.rfcEditorRemove {
+  & p:first-of-type {
+    font-style: italic;
+  }
 }
 .cref {
   background-color: rgba(249, 232, 105, 0.3);
@@ -832,19 +832,21 @@ hr.addr {
 }
 
 @media screen {
-  #toc nav {
-    font-family: var(--font-title);
-    font-weight: 360;
-    & > ul { margin-bottom: 2em; }
-    & ul {
-      margin: 0 0 0 4px;
-      & :is(p, li) {
-        margin: 2px 0;
+  #toc {
+    & nav {
+      font-family: var(--font-title);
+      font-weight: 360;
+      & > ul { margin-bottom: 2em; }
+      & ul {
+        margin: 0 0 0 4px;
+        & :is(p, li) {
+          margin: 2px 0;
+        }
       }
     }
-  }
-  #toc a.toplink {
-    float: right;
+    & a.toplink {
+      float: right;
+    }
   }
 }
 @media not screen {
@@ -865,54 +867,54 @@ hr.addr {
     margin: 0;
     border-bottom: 1px solid #ccc;
     opacity: 0.6;
-  }
-  #toc h2 {
-    margin: 0;
-    padding: 2px 0 2px 6px;
-    padding-right: 1em;
-    font-size: 18px;
-    line-height: 24px;
-    min-width: 190px;
-    text-align: right;
-    background-color: #444;
-    color: white;
-    cursor: pointer;
-    &::before { /* css hamburger */
-      float: right;
-      position: relative;
-      width: 1em;
-      height: 1px;
-      left: -164px;
-      margin: 8px 0 0 0;
-      background: white none repeat scroll 0 0;
-      box-shadow: 0 4px 0 0 white, 0 8px 0 0 white;
-      content: "";
+    & h2 {
+      margin: 0;
+      padding: 2px 0 2px 6px;
+      padding-right: 1em;
+      font-size: 18px;
+      line-height: 24px;
+      min-width: 190px;
+      text-align: right;
+      background-color: #444;
+      color: white;
+      cursor: pointer;
+      &::before { /* css hamburger */
+        float: right;
+        position: relative;
+        width: 1em;
+        height: 1px;
+        left: -164px;
+        margin: 8px 0 0 0;
+        background: white none repeat scroll 0 0;
+        box-shadow: 0 4px 0 0 white, 0 8px 0 0 white;
+        content: "";
+      }
     }
-  }
-  #toc nav {
-    display: none;
-    background-color: var(--background-color);
-    padding: 0.5em 1em 1em;
-    overflow: auto;
-    overscroll-behavior: contain;
-    height: calc(100vh - 48px);
-    border-left: 1px solid #ddd;
-  }
-  #toc.active {
-    opacity: 1;
-    & nav { display: block; }
-  }
-  /* Make the collapsed ToC header render white on gray also when it's a link */
-  #toc h2 a,
-  #toc h2 a:is(:link, :focus, :hover),
-  #toc a.toplink,
-  #toc a.toplink:hover {
-    color: white;
-    background-color: #444;
-    text-decoration: none;
-  }
-  #toc a.toplink {
-    margin: 2px 0.5em 0;
+    & nav {
+      display: none;
+      background-color: var(--background-color);
+      padding: 0.5em 1em 1em;
+      overflow: auto;
+      overscroll-behavior: contain;
+      height: calc(100vh - 48px);
+      border-left: 1px solid #ddd;
+    }
+    &.active {
+      opacity: 1;
+      & nav { display: block; }
+    }
+    /* Make the collapsed ToC header render white on gray also when it's a link */
+    & h2 a,
+    & h2 a:is(:link, :focus, :hover),
+    & a.toplink,
+    & a.toplink:hover {
+      color: white;
+      background-color: #444;
+      text-decoration: none;
+    }
+    & a.toplink {
+      margin: 2px 0.5em 0;
+    }
   }
 }
 
@@ -931,26 +933,26 @@ hr.addr {
     margin: 0;
     padding: 0;
     z-index: 1;
-  }
-  #toc h2 {
-    margin: 0;
-    padding: 0.25em 1em 1em 0;
-  }
-  #toc nav {
-    display: block;
-    height: calc(90vh - 84px);
-    bottom: 0;
-    padding: 0.5em 0 2em;
-    overflow: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
+    & h2 {
+      margin: 0;
+      padding: 0.25em 1em 1em 0;
+    }
+    & nav {
+      display: block;
+      height: calc(90vh - 84px);
+      bottom: 0;
+      padding: 0.5em 0 2em;
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+    }
+    & a.toplink {
+      margin: 8px 0.5em 0;
+    }
   }
   img { /* future proofing */
     max-width: 100%;
     height: auto;
-  }
-  #toc a.toplink {
-    margin: 8px 0.5em 0;
   }
 }
 
@@ -966,12 +968,13 @@ hr.addr {
   #n-copyright-notice {
     border-bottom: none;
   }
-  #toc, #n-introduction {
-    page-break-before: always;
-  }
   #toc {
+    page-break-before: always;
     border-top: none;
     padding-top: 0;
+  }
+  #n-introduction {
+    page-break-before: always;
   }
   figure, pre, .vcard {
     page-break-inside: avoid;
@@ -1033,17 +1036,19 @@ hr.addr {
 }
 
 /* SVG Trick: a prefix match works because only black and white are allowed */
-svg :is([stroke="black"], [stroke^="#000"]) {
-  stroke: var(--text-color);
-}
-svg :is([stroke="white"], [stroke^="#fff"]) {
-  stroke: var(--background-color);
-}
-svg :is([fill="black"], [fill^="#000"], :not([fill])) {
-  fill: var(--text-color);
-}
-svg :is([fill="white"], [fill^="#fff"]) {
-  fill: var(--background-color);
+svg {
+  & :is([stroke="black"], [stroke^="#000"]) {
+    stroke: var(--text-color);
+  }
+  & :is([stroke="white"], [stroke^="#fff"]) {
+    stroke: var(--background-color);
+  }
+  & :is([fill="black"], [fill^="#000"], :not([fill], [fill] *)) {
+    fill: var(--text-color);
+  }
+  & :is([fill="white"], [fill^="#fff"]) {
+    fill: var(--background-color);
+  }
 }
 </style>
 
@@ -1053,11 +1058,11 @@ svg :is([fill="white"], [fill^="#fff"]) {
 <thead><tr>
 <td class="left">Internet-Draft</td>
 <td class="center">CoAP Amplification Attacks</td>
-<td class="right">December 2024</td>
+<td class="right">December 2026</td>
 </tr></thead>
 <tfoot><tr>
 <td class="left">Preuß Mattsson, et al.</td>
-<td class="center">Expires 12 June 2025</td>
+<td class="center">Expires 22 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1070,12 +1075,12 @@ svg :is([fill="white"], [fill^="#fff"]) {
 <dd class="internet-draft">draft-irtf-t2trg-amplification-attacks-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2024-12-09" class="published">9 December 2024</time>
+<time datetime="2026-12-19" class="published">19 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Informational</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2025-06-12">12 June 2025</time></dd>
+<dd class="expires"><time datetime="2027-06-22">22 June 2027</time></dd>
 <dt class="label-authors">Authors:</dt>
 <dd class="authors">
 <div class="author">
@@ -1088,7 +1093,6 @@ svg :is([fill="white"], [fill^="#fff"]) {
 </div>
 <div class="author">
       <div class="author-name">C. Amsüss</div>
-<div class="org">Energy Harvesting Solutions</div>
 </div>
 </dd>
 </dl>
@@ -1104,8 +1108,10 @@ using a spoofed source address. This document gives examples of different
 theoretical amplification attacks using the Constrained Application Protocol
 (CoAP). The goal with this document is to raise awareness and
 to motivate generic and protocol-specific recommendations on the usage of
-CoAP. Some of the discussed attacks can be mitigated by not using
-NoSec or by using the Echo option.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+CoAP. For each type of attack, the document describes mitigations, such as
+not using NoSec, validating the address of the peer with the Echo option
+or a return routability check, and limiting what an unvalidated peer can
+trigger.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
 </section>
 <section class="note rfcEditorRemove" id="section-note.1">
       <h2 id="name-about-this-document">
@@ -1142,7 +1148,7 @@ NoSec or by using the Echo option.<a href="#section-abstract-1" class="pilcrow">
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 12 June 2025.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 22 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1151,7 +1157,7 @@ NoSec or by using the Echo option.<a href="#section-abstract-1" class="pilcrow">
 <a href="#name-copyright-notice" class="section-name selfRef">Copyright Notice</a>
         </h2>
 <p id="section-boilerplate.2-1">
-            Copyright (c) 2024 IETF Trust and the persons identified as the
+            Copyright (c) 2026 IETF Trust and the persons identified as the
             document authors. All rights reserved.<a href="#section-boilerplate.2-1" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.2-2">
             This document is subject to BCP 78 and the IETF Trust's Legal
@@ -1176,15 +1182,41 @@ NoSec or by using the Echo option.<a href="#section-abstract-1" class="pilcrow">
 <ul class="compact toc ulBare ulEmpty">
 <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.1">
                 <p id="section-toc.1-1.2.2.1.1" class="keepWithNext"><a href="#section-2.1" class="auto internal xref">2.1</a>.  <a href="#name-simple-amplification-attack" class="internal xref">Simple Amplification Attacks</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.1.2.1">
+                    <p id="section-toc.1-1.2.2.1.2.1.1" class="keepWithNext"><a href="#section-2.1.1" class="auto internal xref">2.1.1</a>.  <a href="#name-mitigations" class="internal xref">Mitigations</a></p>
+</li>
+                </ul>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.2">
-                <p id="section-toc.1-1.2.2.2.1" class="keepWithNext"><a href="#section-2.2" class="auto internal xref">2.2</a>.  <a href="#name-amplification-attacks-using-" class="internal xref">Amplification Attacks using Observe</a></p>
+                <p id="section-toc.1-1.2.2.2.1"><a href="#section-2.2" class="auto internal xref">2.2</a>.  <a href="#name-amplification-attacks-using-" class="internal xref">Amplification Attacks using Observe</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.2.2.1">
+                    <p id="section-toc.1-1.2.2.2.2.1.1"><a href="#section-2.2.1" class="auto internal xref">2.2.1</a>.  <a href="#name-mitigations-2" class="internal xref">Mitigations</a></p>
+</li>
+                </ul>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.3">
                 <p id="section-toc.1-1.2.2.3.1"><a href="#section-2.3" class="auto internal xref">2.3</a>.  <a href="#name-amplification-attacks-using-g" class="internal xref">Amplification Attacks using Group Requests</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.3.2.1">
+                    <p id="section-toc.1-1.2.2.3.2.1.1"><a href="#section-2.3.1" class="auto internal xref">2.3.1</a>.  <a href="#name-mitigations-3" class="internal xref">Mitigations</a></p>
+</li>
+                </ul>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.4">
-                <p id="section-toc.1-1.2.2.4.1"><a href="#section-2.4" class="auto internal xref">2.4</a>.  <a href="#name-mitm-amplification-attacks" class="internal xref">MITM Amplification Attacks</a></p>
+                <p id="section-toc.1-1.2.2.4.1"><a href="#section-2.4" class="auto internal xref">2.4</a>.  <a href="#name-on-path-amplification-attac" class="internal xref">On-Path Amplification Attacks</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.4.2.1">
+                    <p id="section-toc.1-1.2.2.4.2.1.1"><a href="#section-2.4.1" class="auto internal xref">2.4.1</a>.  <a href="#name-mitigations-4" class="internal xref">Mitigations</a></p>
+</li>
+                </ul>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.5">
+                <p id="section-toc.1-1.2.2.5.1"><a href="#section-2.5" class="auto internal xref">2.5</a>.  <a href="#name-amplification-attacks-using-o" class="internal xref">Amplification Attacks using Other CoAP Mechanisms</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.6">
+                <p id="section-toc.1-1.2.2.6.1"><a href="#section-2.6" class="auto internal xref">2.6</a>.  <a href="#name-deployment-and-network-miti" class="internal xref">Deployment and Network Mitigations</a></p>
 </li>
             </ul>
 </li>
@@ -1219,19 +1251,19 @@ NoSec or by using the Echo option.<a href="#section-abstract-1" class="pilcrow">
 sensors and actuators is the Constrained Application Protocol (CoAP) <span>[<a href="#RFC7252" class="cite xref">RFC7252</a>]</span>.
 CoAP can be used without security in the so called NoSec mode but any
 Internet-of-Things (IoT) deployment valuing security and privacy would use a
-security protocol such as DTLS <span>[<a href="#RFC9147" class="cite xref">RFC9147</a>]</span>, TLS <span>[<a href="#RFC8446" class="cite xref">RFC8446</a>]</span>, or OSCORE <span>[<a href="#RFC8613" class="cite xref">RFC8613</a>]</span>
+security protocol such as DTLS <span>[<a href="#RFC9147" class="cite xref">RFC9147</a>]</span>, TLS <span>[<a href="#RFC9846" class="cite xref">RFC9846</a>]</span>, or OSCORE <span>[<a href="#RFC8613" class="cite xref">RFC8613</a>]</span>
 to protect CoAP, where the choice of security protocol depends on the transport
 protocol and the presence of intermediaries. The use of CoAP over UDP and DTLS is
 specified in <span>[<a href="#RFC7252" class="cite xref">RFC7252</a>]</span> and the use of CoAP over TCP and TLS is specified in <span>[<a href="#RFC8323" class="cite xref">RFC8323</a>]</span>.
-OSCORE protects CoAP end-to-end with the use of COSE <span>[<a href="#RFC8152" class="cite xref">RFC8152</a>]</span> and the CoAP
-Object-Security option <span>[<a href="#RFC8613" class="cite xref">RFC8613</a>]</span> and can therefore be used over any
-transport. Group OSCORE <span>[<a href="#I-D.ietf-core-oscore-groupcomm" class="cite xref">I-D.ietf-core-oscore-groupcomm</a>]</span> can be used to
-protect CoAP Group Communication <span>[<a href="#I-D.ietf-core-groupcomm-bis" class="cite xref">I-D.ietf-core-groupcomm-bis</a>]</span>.<a href="#section-1-1" class="pilcrow">¶</a></p>
+OSCORE protects CoAP end-to-end with the use of COSE <span>[<a href="#RFC9052" class="cite xref">RFC9052</a>]</span> and the
+OSCORE option <span>[<a href="#RFC8613" class="cite xref">RFC8613</a>]</span> and can therefore be used over any
+transport. Group OSCORE <span>[<a href="#RFC10021" class="cite xref">RFC10021</a>]</span> can be used to
+protect CoAP Group Communication <span>[<a href="#RFC10020" class="cite xref">RFC10020</a>]</span>.<a href="#section-1-1" class="pilcrow">¶</a></p>
 <p id="section-1-2">Protecting Internet of Things (IoT) devices against attacks is not enough.
 IoT deployments need to make sure that they are not used for
 Distributed Denial-of-Service (DDoS) attacks. DDoS attacks are
 typically done with compromised devices or with amplification attacks
-using a spoofed source address. DDoS attacks is a huge and
+using a spoofed source address. DDoS attacks are a huge and
 growing problem for services and critical infrastructure <span>[<a href="#DDoS-Infra" class="cite xref">DDoS-Infra</a>]</span>
 and mitigations are costly.<a href="#section-1-2" class="pilcrow">¶</a></p>
 <p id="section-1-3">The document gives examples of different theoretical amplification attacks using CoAP.
@@ -1242,8 +1274,9 @@ The goal with this document is to raise awareness and understanding of amplifica
 attacks and to motivate mitigations suitable for constrained devices and networks. The
 intent is not to suggest that CoAP is more vulnerable to amplification attacks than
 other protocols.<a href="#section-1-3" class="pilcrow">¶</a></p>
-<p id="section-1-4">Some of the discussed attacks can be mitigated by not using
-NoSec or by using the Echo option <span>[<a href="#RFC9175" class="cite xref">RFC9175</a>]</span>.<a href="#section-1-4" class="pilcrow">¶</a></p>
+<p id="section-1-4">Mitigations are described together with each type of attack. Some of the
+attacks can be mitigated by not using NoSec or by using the Echo option
+<span>[<a href="#RFC9175" class="cite xref">RFC9175</a>]</span>, while others require additional measures.<a href="#section-1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="dos">
@@ -1271,7 +1304,7 @@ denial-of-service attack on the target. When transported over UDP, the CoAP NoSe
 mode is susceptible to source IP address spoofing.<a href="#section-2-3" class="pilcrow">¶</a></p>
 <p id="section-2-4">The amplification factor and the bandwidth depend on the layer in the protocol stack that
 is used for the calculation. The amplification factor and bandwidth can e.g., be calculated
-using whole IP packets, UPD payloads, or CoAP payloads. The bandwidth decreases and the
+using whole IP packets, UDP payloads, or CoAP payloads. The bandwidth decreases and the
 amplification factor typically increases higher up in the protocol stack. The bandwidth
 should be calculated using the layer that is considered to be under attack.<a href="#section-2-4" class="pilcrow">¶</a></p>
 <p id="section-2-5">The following sections give examples of different theoretical amplification attacks using CoAP.<a href="#section-2-5" class="pilcrow">¶</a></p>
@@ -1407,7 +1440,7 @@ is illustrated in <a href="#ampmulti_post" class="auto internal xref">Figure 2</
                   <text x="60" y="132">....</text>
                   <text x="116" y="132">....</text>
                   <text x="216" y="164">Code:</text>
-                  <text x="260" y="164">0.02</text>
+                  <text x="260" y="164">0.01</text>
                   <text x="304" y="164">(GET)</text>
                   <text x="112" y="180">GET</text>
                   <text x="200" y="180">Uri-Path:</text>
@@ -1419,7 +1452,7 @@ is illustrated in <a href="#ampmulti_post" class="auto internal xref">Figure 2</
                   <text x="204" y="228">Payload:</text>
                   <text x="316" y="228">hampsterdance.hevc</text>
                   <text x="216" y="260">Code:</text>
-                  <text x="260" y="260">0.02</text>
+                  <text x="260" y="260">0.01</text>
                   <text x="304" y="260">(GET)</text>
                   <text x="112" y="276">GET</text>
                   <text x="200" y="276">Uri-Path:</text>
@@ -1440,6 +1473,47 @@ is illustrated in <a href="#ampmulti_post" class="auto internal xref">Figure 2</
 <figcaption><a href="#figure-2" class="selfRef">Figure 2</a>:
 <a href="#name-amplification-attack-using-s" class="selfRef">Amplification attack using several requests and a chosen amplification factor</a>
           </figcaption></figure>
+</div>
+<div id="mit-simple">
+<section id="section-2.1.1">
+          <h4 id="name-mitigations">
+<a href="#section-2.1.1" class="section-number selfRef">2.1.1. </a><a href="#name-mitigations" class="section-name selfRef">Mitigations</a>
+          </h4>
+<p id="section-2.1.1-1">The root cause is that a server replies to an unvalidated source address
+with a response that is larger than the request. Validating the address
+before sending a large response mitigates the attack.<a href="#section-2.1.1-1" class="pilcrow">¶</a></p>
+<p id="section-2.1.1-2">When CoAP is used over TCP or TLS <span>[<a href="#RFC8323" class="cite xref">RFC8323</a>]</span>, the address is validated by
+the TCP handshake. When DTLS is used, the address is validated by the DTLS
+handshake, and the server should use the stateless cookie exchange
+(HelloVerifyRequest in DTLS 1.2, HelloRetryRequest in DTLS 1.3 <span>[<a href="#RFC9147" class="cite xref">RFC9147</a>]</span>)
+so that the handshake itself cannot be used for amplification.
+<span>[<a href="#RFC9147" class="cite xref">RFC9147</a>]</span> says that servers should perform the cookie exchange and
+should not send more than three times the data received from a client
+before its address is validated. Note that
+this only validates the address used at the time of the handshake: DTLS
+with Connection ID allows the address to change later, and OSCORE
+<span>[<a href="#RFC8613" class="cite xref">RFC8613</a>]</span> is not bound to an address at all, see <a href="#mitm" class="auto internal xref">Section 2.4</a>.<a href="#section-2.1.1-2" class="pilcrow">¶</a></p>
+<p id="section-2.1.1-3">In NoSec mode, and with OSCORE, the address can be validated with the Echo
+option <span>[<a href="#RFC9175" class="cite xref">RFC9175</a>]</span>: the server first replies with a small 4.01
+(Unauthorized) response containing an Echo option and sends the large
+response only after the client has echoed the value back. The challenge is
+itself sent to the unvalidated address and therefore needs to be small; the
+server can then still be used as a reflector, but not as an amplifier.
+<span>[<a href="#RFC9175" class="cite xref">RFC9175</a>]</span> requires the challenge to be sent as a piggybacked or
+Non-confirmable response, as a separate Confirmable response would be
+retransmitted. The validation only needs to be done once per endpoint and
+limits the potential targets to endpoints that have previously been in
+contact with the server.<a href="#section-2.1.1-3" class="pilcrow">¶</a></p>
+<p id="section-2.1.1-4">Until the address is validated, the response can be kept to a small
+multiple of the request size. <span>[<a href="#RFC9175" class="cite xref">RFC9175</a>]</span> refers to the factor of three in
+<span>[<a href="#RFC9000" class="cite xref">RFC9000</a>]</span> as acceptable for unconstrained applications and gives 136
+bytes as a safe default for the size of initial responses when no further
+context is available. Block-wise transfer
+<span>[<a href="#RFC7959" class="cite xref">RFC7959</a>]</span> bounds the size of each response, see <a href="#other" class="auto internal xref">Section 2.5</a>. For the
+chosen-factor variant, requiring authorization for PUT and POST, limiting
+accepted payload sizes, and limiting the size of aggregated resources such
+as /.well-known/core reduce the amplification factor.<a href="#section-2.1.1-4" class="pilcrow">¶</a></p>
+</section>
 </div>
 </section>
 </div>
@@ -1508,7 +1582,7 @@ request and each request results in n notifications, the amplification factor is
                   <text x="328" y="292">(Content)</text>
                   <text x="116" y="308">2.05</text>
                   <text x="220" y="308">Token:</text>
-                  <text x="268" y="308">0x84</text>
+                  <text x="268" y="308">0x83</text>
                   <text x="212" y="324">Observe:</text>
                   <text x="272" y="324">80086</text>
                   <text x="212" y="340">Payload:</text>
@@ -1528,12 +1602,12 @@ request and each request results in n notifications, the amplification factor is
 <a href="#ampmulti_nk" class="auto internal xref">Figure 4</a>. By registering the same client several times using different Tokens or port numbers,
 the bandwidth can be increased. By updating the observed resource, the attacker
 may trigger notifications and increase the size of the notifications.<a href="#section-2.2-4" class="pilcrow">¶</a></p>
-<p id="section-2.2-5">If the server supports the pmax conditional attribute <span>[<a href="#I-D.ietf-core-conditional-attributes" class="cite xref">I-D.ietf-core-conditional-attributes</a>]</span> an attacker may
-increase the frequency of notifications and therefore the amplification factor. The maximum period attribute pmax
+<p id="section-2.2-5">If the server supports the c.pmax conditional query parameter <span>[<a href="#I-D.ietf-core-conditional-attributes" class="cite xref">I-D.ietf-core-conditional-attributes</a>]</span> an attacker may
+increase the frequency of notifications and therefore the amplification factor. The maximum period parameter c.pmax
 indicates the maximum time, in seconds, between two consecutive notifications (whether or not the
-resource state has changed). Servers should put limits on the pmax values they accept.<a href="#section-2.2-5" class="pilcrow">¶</a></p>
-<p id="section-2.2-6">If it is predictable when notifications are sent as confirmable and which Message ID
-are used the acknowledgements may be spoofed.<a href="#section-2.2-6" class="pilcrow">¶</a></p>
+resource state has changed). Servers should enforce a lower bound on the c.pmax values they accept.<a href="#section-2.2-5" class="pilcrow">¶</a></p>
+<p id="section-2.2-6">If it is predictable when notifications are sent as confirmable and which Message IDs
+are used, the acknowledgements may be spoofed.<a href="#section-2.2-6" class="pilcrow">¶</a></p>
 <span id="name-amplification-attack-using-ob"></span><div id="ampmulti_nk">
 <figure id="figure-4">
           <div id="section-2.2-7.1">
@@ -1577,7 +1651,7 @@ are used the acknowledgements may be spoofed.<a href="#section-2.2-6" class="pil
                   <text x="208" y="116">Uri-Path:</text>
                   <text x="296" y="116">temperature</text>
                   <text x="204" y="132">Uri-Query:</text>
-                  <text x="292" y="132">pmax="0.1"</text>
+                  <text x="292" y="132">c.pmax=0.1</text>
                   <text x="224" y="164">Code:</text>
                   <text x="268" y="164">0.01</text>
                   <text x="312" y="164">(GET)</text>
@@ -1589,7 +1663,7 @@ are used the acknowledgements may be spoofed.<a href="#section-2.2-6" class="pil
                   <text x="208" y="212">Uri-Path:</text>
                   <text x="296" y="212">temperature</text>
                   <text x="204" y="228">Uri-Query:</text>
-                  <text x="292" y="228">pmax="0.1"</text>
+                  <text x="292" y="228">c.pmax=0.1</text>
                   <text x="60" y="260">....</text>
                   <text x="116" y="260">....</text>
                   <text x="88" y="276">|</text>
@@ -1650,6 +1724,51 @@ are used the acknowledgements may be spoofed.<a href="#section-2.2-6" class="pil
 <a href="#name-amplification-attack-using-ob" class="selfRef">Amplification attack using observe, registering the same client several times, and requesting notifications at least 10 times every second</a>
           </figcaption></figure>
 </div>
+<div id="mit-observe">
+<section id="section-2.2.1">
+          <h4 id="name-mitigations-2">
+<a href="#section-2.2.1" class="section-number selfRef">2.2.1. </a><a href="#name-mitigations-2" class="section-name selfRef">Mitigations</a>
+          </h4>
+<p id="section-2.2.1-1">Since one registration can trigger many notifications, validating the
+source address before establishing the observation is more important than
+for a single response. The mechanisms in <a href="#mit-simple" class="auto internal xref">Section 2.1.1</a> apply; in NoSec
+mode the registration request can be challenged with the Echo option
+<span>[<a href="#RFC9175" class="cite xref">RFC9175</a>]</span>.<a href="#section-2.2.1-1" class="pilcrow">¶</a></p>
+<p id="section-2.2.1-2">Validation at registration time does not show that the client remains
+reachable and interested. Sending the first notification as a separate
+Confirmable (CON) message and withholding further notifications until it
+is acknowledged confirms reachability before any amplification occurs.
+Sending a notification as CON after a bounded time, number of
+notifications, or amount of data, and cancelling the observation when the
+notification is not acknowledged or is answered with a Reset, limits the
+total. Without client authentication, <span>[<a href="#RFC7641" class="cite xref">RFC7641</a>]</span> requires the server to
+strictly limit the number of notifications it sends between
+acknowledgements, but it does not say how many. The only concrete bound
+is a confirmable notification at least every 24 hours, which is far too
+long for this purpose.<a href="#section-2.2.1-2" class="pilcrow">¶</a></p>
+<p id="section-2.2.1-3">An attacker can try to spoof the acknowledgements. Unpredictable Message
+IDs make this harder, but as the Message ID is only 16 bits, an attacker
+can send acknowledgements for all possible values. Unpredictable Message
+IDs therefore increase the cost for the attacker and lower the
+amplification factor, but they do not validate the address.<a href="#section-2.2.1-3" class="pilcrow">¶</a></p>
+<p id="section-2.2.1-4"><span>[<a href="#RFC7641" class="cite xref">RFC7641</a>]</span> does not allow a client to register more than once for the
+same resource, so a server can refuse or replace registrations from the
+same endpoint that differ only in Token. Registrations that differ in
+source port come from different endpoints and cannot be identified as
+duplicates; servers should therefore also limit the number of concurrent
+observations per IP address or prefix.<a href="#section-2.2.1-4" class="pilcrow">¶</a></p>
+<p id="section-2.2.1-5">Servers should enforce a lower bound on accepted c.pmax values
+<span>[<a href="#I-D.ietf-core-conditional-attributes" class="cite xref">I-D.ietf-core-conditional-attributes</a>]</span> and limit the rate of
+notifications irrespective of how often the resource changes. The
+congestion control in <span>[<a href="#RFC7641" class="cite xref">RFC7641</a>]</span> already says that a server should not
+send more than one non-confirmable notification per round-trip time, or
+every 3 seconds if it has no round-trip time estimate, and <span>[<a href="#RFC7252" class="cite xref">RFC7252</a>]</span>
+limits the average data rate towards an endpoint that does not respond to
+PROBING_RATE. Following these limits bounds the bandwidth of each
+observation; the notification rate in <a href="#ampmulti_nk" class="auto internal xref">Figure 4</a> is only possible if
+the server ignores them.<a href="#section-2.2.1-5" class="pilcrow">¶</a></p>
+</section>
+</div>
 </section>
 </div>
 <div id="amplification-attacks-using-group-requests">
@@ -1657,10 +1776,10 @@ are used the acknowledgements may be spoofed.<a href="#section-2.2-6" class="pil
         <h3 id="name-amplification-attacks-using-g">
 <a href="#section-2.3" class="section-number selfRef">2.3. </a><a href="#name-amplification-attacks-using-g" class="section-name selfRef">Amplification Attacks using Group Requests</a>
         </h3>
-<p id="section-2.3-1">Amplification factors can be significantly worse when combined with observe <span>[<a href="#RFC7641" class="cite xref">RFC7641</a>]</span>. As a single request can result in responses from multiple servers, the amplification factors can be very large.<a href="#section-2.3-1" class="pilcrow">¶</a></p>
+<p id="section-2.3-1">Amplification factors can be significantly worse when combined with group requests <span>[<a href="#RFC10020" class="cite xref">RFC10020</a>]</span>. As a single request can result in responses from multiple servers, the amplification factors can be very large.<a href="#section-2.3-1" class="pilcrow">¶</a></p>
 <p id="section-2.3-2">As the group request is sent over multicast or broadcast the request has to be sent by a node on the local network. An attacker on a local network (e.g., a compromised node) might use local CoAP servers to attack targets on the Internet or on the local network. The servers might also be accessible through a gateway (GW) that transforms unicast requests into multicast request. In such architectures, amplification attacks using group requests might be possible to launch from the Internet.<a href="#section-2.3-2" class="pilcrow">¶</a></p>
 <p id="section-2.3-3">An amplification attack using a group request is illustrated in
-<a href="#ampmulti_m" class="auto internal xref">Figure 5</a>. A single unicast request results is transformed into
+<a href="#ampmulti_m" class="auto internal xref">Figure 5</a>. A single unicast request is transformed into
 a multicast group request by the gateway and results in m responses
 from m different servers. If each response is c times larger than the request,
 the amplification factor is c <span class="contact-name">⋅</span> m. Note that the servers usually do not know
@@ -1739,7 +1858,7 @@ the variable m.<a href="#section-2.3-3" class="pilcrow">¶</a></p>
           </figcaption></figure>
 </div>
 <p id="section-2.3-5">Even higher amplification factors can be achieved when combining group requests
-<span>[<a href="#I-D.ietf-core-groupcomm-bis" class="cite xref">I-D.ietf-core-groupcomm-bis</a>]</span> and observe <span>[<a href="#RFC7641" class="cite xref">RFC7641</a>]</span>. In this case a single
+<span>[<a href="#RFC10020" class="cite xref">RFC10020</a>]</span> and observe <span>[<a href="#RFC7641" class="cite xref">RFC7641</a>]</span>. In this case a single
 request can result in multiple responses from multiple servers.<a href="#section-2.3-5" class="pilcrow">¶</a></p>
 <p id="section-2.3-6">An amplification attack using a multicast request and observe is
 illustrated in <a href="#ampmulti_mn" class="auto internal xref">Figure 6</a>. In this case a single request results
@@ -1750,38 +1869,38 @@ the amplification factor is c <span class="contact-name">⋅</span> n <span clas
 <figure id="figure-6">
           <div id="section-2.3-7.1">
             <div class="alignCenter art-svg artwork" id="section-2.3-7.1.1">
-<svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="496" width="448" viewBox="0 0 448 496" class="diagram" text-anchor="middle" font-family="monospace" font-size="13px" stroke-linecap="round">
-                <path d="M 32,48 L 32,464" fill="none" stroke="black"></path>
-                <path d="M 88,48 L 88,120" fill="none" stroke="black"></path>
-                <path d="M 88,136 L 88,200" fill="none" stroke="black"></path>
-                <path d="M 88,216 L 88,272" fill="none" stroke="black"></path>
-                <path d="M 88,328 L 88,392" fill="none" stroke="black"></path>
-                <path d="M 88,408 L 88,464" fill="none" stroke="black"></path>
-                <path d="M 144,72 L 144,120" fill="none" stroke="black"></path>
-                <path d="M 144,136 L 144,200" fill="none" stroke="black"></path>
-                <path d="M 144,216 L 144,272" fill="none" stroke="black"></path>
-                <path d="M 144,328 L 144,392" fill="none" stroke="black"></path>
-                <path d="M 144,408 L 144,464" fill="none" stroke="black"></path>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="512" width="448" viewBox="0 0 448 512" class="diagram" text-anchor="middle" font-family="monospace" font-size="13px" stroke-linecap="round">
+                <path d="M 32,48 L 32,480" fill="none" stroke="black"></path>
+                <path d="M 88,48 L 88,136" fill="none" stroke="black"></path>
+                <path d="M 88,152 L 88,216" fill="none" stroke="black"></path>
+                <path d="M 88,232 L 88,288" fill="none" stroke="black"></path>
+                <path d="M 88,344 L 88,408" fill="none" stroke="black"></path>
+                <path d="M 88,424 L 88,480" fill="none" stroke="black"></path>
+                <path d="M 144,72 L 144,136" fill="none" stroke="black"></path>
+                <path d="M 144,152 L 144,216" fill="none" stroke="black"></path>
+                <path d="M 144,232 L 144,288" fill="none" stroke="black"></path>
+                <path d="M 144,344 L 144,408" fill="none" stroke="black"></path>
+                <path d="M 144,424 L 144,480" fill="none" stroke="black"></path>
                 <path d="M 200,48 L 200,72" fill="none" stroke="black"></path>
-                <path d="M 200,88 L 200,200" fill="none" stroke="black"></path>
-                <path d="M 200,216 L 200,272" fill="none" stroke="black"></path>
-                <path d="M 200,304 L 200,392" fill="none" stroke="black"></path>
-                <path d="M 200,408 L 200,464" fill="none" stroke="black"></path>
-                <path d="M 224,48 L 224,272" fill="none" stroke="black"></path>
-                <path d="M 224,304 L 224,464" fill="none" stroke="black"></path>
+                <path d="M 200,88 L 200,216" fill="none" stroke="black"></path>
+                <path d="M 200,232 L 200,288" fill="none" stroke="black"></path>
+                <path d="M 200,320 L 200,408" fill="none" stroke="black"></path>
+                <path d="M 200,424 L 200,480" fill="none" stroke="black"></path>
+                <path d="M 224,48 L 224,288" fill="none" stroke="black"></path>
+                <path d="M 224,320 L 224,480" fill="none" stroke="black"></path>
                 <path d="M 88,64 L 192,64" fill="none" stroke="black"></path>
                 <path d="M 176,80 L 216,80" fill="none" stroke="black"></path>
-                <path d="M 40,128 L 200,128" fill="none" stroke="black"></path>
-                <path d="M 40,208 L 224,208" fill="none" stroke="black"></path>
-                <path d="M 40,320 L 200,320" fill="none" stroke="black"></path>
-                <path d="M 40,400 L 224,400" fill="none" stroke="black"></path>
+                <path d="M 40,144 L 200,144" fill="none" stroke="black"></path>
+                <path d="M 40,224 L 224,224" fill="none" stroke="black"></path>
+                <path d="M 40,336 L 200,336" fill="none" stroke="black"></path>
+                <path d="M 40,416 L 224,416" fill="none" stroke="black"></path>
                 <path d="M 176,80 C 167.16936,80 160,72.83064 160,64" fill="none" stroke="black"></path>
                 <polygon class="arrowhead" points="224,80 212,74.4 212,85.6" fill="black" transform="rotate(0,216,80)"></polygon>
                 <polygon class="arrowhead" points="200,64 188,58.4 188,69.6" fill="black" transform="rotate(0,192,64)"></polygon>
-                <polygon class="arrowhead" points="48,400 36,394.4 36,405.6" fill="black" transform="rotate(180,40,400)"></polygon>
-                <polygon class="arrowhead" points="48,320 36,314.4 36,325.6" fill="black" transform="rotate(180,40,320)"></polygon>
-                <polygon class="arrowhead" points="48,208 36,202.4 36,213.6" fill="black" transform="rotate(180,40,208)"></polygon>
-                <polygon class="arrowhead" points="48,128 36,122.4 36,133.6" fill="black" transform="rotate(180,40,128)"></polygon>
+                <polygon class="arrowhead" points="48,416 36,410.4 36,421.6" fill="black" transform="rotate(180,40,416)"></polygon>
+                <polygon class="arrowhead" points="48,336 36,330.4 36,341.6" fill="black" transform="rotate(180,40,336)"></polygon>
+                <polygon class="arrowhead" points="48,224 36,218.4 36,229.6" fill="black" transform="rotate(180,40,224)"></polygon>
+                <polygon class="arrowhead" points="48,144 36,138.4 36,149.6" fill="black" transform="rotate(180,40,144)"></polygon>
                 <g class="text">
                   <text x="28" y="36">Victim</text>
                   <text x="88" y="36">Foe</text>
@@ -1794,58 +1913,60 @@ the amplification factor is c <span class="contact-name">⋅</span> n <span clas
                   <text x="292" y="84">Token:</text>
                   <text x="340" y="84">0x44</text>
                   <text x="168" y="100">GET</text>
-                  <text x="280" y="100">Uri-Path:</text>
-                  <text x="368" y="100">temperature</text>
-                  <text x="304" y="132">Code:</text>
-                  <text x="348" y="132">2.05</text>
-                  <text x="408" y="132">(Content)</text>
-                  <text x="172" y="148">2.05</text>
-                  <text x="300" y="148">Token:</text>
-                  <text x="348" y="148">0x44</text>
-                  <text x="292" y="164">Observe:</text>
-                  <text x="344" y="164">217</text>
-                  <text x="292" y="180">Payload:</text>
-                  <text x="356" y="180">"301.2</text>
-                  <text x="396" y="180">K"</text>
-                  <text x="304" y="212">Code:</text>
-                  <text x="348" y="212">2.05</text>
-                  <text x="408" y="212">(Content)</text>
-                  <text x="172" y="228">2.05</text>
-                  <text x="300" y="228">Token:</text>
-                  <text x="348" y="228">0x44</text>
-                  <text x="292" y="244">Observe:</text>
-                  <text x="344" y="244">363</text>
-                  <text x="292" y="260">Payload:</text>
-                  <text x="356" y="260">"293.4</text>
-                  <text x="396" y="260">K"</text>
-                  <text x="60" y="292">....</text>
-                  <text x="172" y="292">....</text>
-                  <text x="88" y="308">|</text>
-                  <text x="144" y="308">|</text>
-                  <text x="304" y="324">Code:</text>
-                  <text x="348" y="324">2.05</text>
-                  <text x="408" y="324">(Content)</text>
-                  <text x="172" y="340">2.05</text>
-                  <text x="300" y="340">Token:</text>
-                  <text x="348" y="340">0x44</text>
-                  <text x="292" y="356">Observe:</text>
-                  <text x="344" y="356">218</text>
-                  <text x="292" y="372">Payload:</text>
-                  <text x="356" y="372">"301.3</text>
-                  <text x="396" y="372">K"</text>
-                  <text x="304" y="404">Code:</text>
-                  <text x="348" y="404">2.05</text>
-                  <text x="408" y="404">(Content)</text>
-                  <text x="172" y="420">2.05</text>
-                  <text x="300" y="420">Token:</text>
-                  <text x="348" y="420">0x44</text>
-                  <text x="292" y="436">Observe:</text>
-                  <text x="344" y="436">364</text>
-                  <text x="292" y="452">Payload:</text>
-                  <text x="356" y="452">"293.3</text>
-                  <text x="396" y="452">K"</text>
-                  <text x="60" y="484">....</text>
-                  <text x="116" y="484">....</text>
+                  <text x="284" y="100">Observe:</text>
+                  <text x="328" y="100">0</text>
+                  <text x="280" y="116">Uri-Path:</text>
+                  <text x="368" y="116">temperature</text>
+                  <text x="304" y="148">Code:</text>
+                  <text x="348" y="148">2.05</text>
+                  <text x="408" y="148">(Content)</text>
+                  <text x="172" y="164">2.05</text>
+                  <text x="300" y="164">Token:</text>
+                  <text x="348" y="164">0x44</text>
+                  <text x="292" y="180">Observe:</text>
+                  <text x="344" y="180">217</text>
+                  <text x="292" y="196">Payload:</text>
+                  <text x="356" y="196">"301.2</text>
+                  <text x="396" y="196">K"</text>
+                  <text x="304" y="228">Code:</text>
+                  <text x="348" y="228">2.05</text>
+                  <text x="408" y="228">(Content)</text>
+                  <text x="172" y="244">2.05</text>
+                  <text x="300" y="244">Token:</text>
+                  <text x="348" y="244">0x44</text>
+                  <text x="292" y="260">Observe:</text>
+                  <text x="344" y="260">363</text>
+                  <text x="292" y="276">Payload:</text>
+                  <text x="356" y="276">"293.4</text>
+                  <text x="396" y="276">K"</text>
+                  <text x="60" y="308">....</text>
+                  <text x="172" y="308">....</text>
+                  <text x="88" y="324">|</text>
+                  <text x="144" y="324">|</text>
+                  <text x="304" y="340">Code:</text>
+                  <text x="348" y="340">2.05</text>
+                  <text x="408" y="340">(Content)</text>
+                  <text x="172" y="356">2.05</text>
+                  <text x="300" y="356">Token:</text>
+                  <text x="348" y="356">0x44</text>
+                  <text x="292" y="372">Observe:</text>
+                  <text x="344" y="372">218</text>
+                  <text x="292" y="388">Payload:</text>
+                  <text x="356" y="388">"301.3</text>
+                  <text x="396" y="388">K"</text>
+                  <text x="304" y="420">Code:</text>
+                  <text x="348" y="420">2.05</text>
+                  <text x="408" y="420">(Content)</text>
+                  <text x="172" y="436">2.05</text>
+                  <text x="300" y="436">Token:</text>
+                  <text x="348" y="436">0x44</text>
+                  <text x="292" y="452">Observe:</text>
+                  <text x="344" y="452">364</text>
+                  <text x="292" y="468">Payload:</text>
+                  <text x="356" y="468">"293.3</text>
+                  <text x="396" y="468">K"</text>
+                  <text x="60" y="500">....</text>
+                  <text x="116" y="500">....</text>
                 </g>
               </svg><a href="#section-2.3-7.1.1" class="pilcrow">¶</a>
 </div>
@@ -1855,17 +1976,62 @@ the amplification factor is c <span class="contact-name">⋅</span> n <span clas
           </figcaption></figure>
 </div>
 <p id="section-2.3-8">An attacker can use the same techniques as in <a href="#ampmulti_nk" class="auto internal xref">Figure 4</a> to increase the number of notifications.<a href="#section-2.3-8" class="pilcrow">¶</a></p>
+<div id="mit-group">
+<section id="section-2.3.1">
+          <h4 id="name-mitigations-3">
+<a href="#section-2.3.1" class="section-number selfRef">2.3.1. </a><a href="#name-mitigations-3" class="section-name selfRef">Mitigations</a>
+          </h4>
+<p id="section-2.3.1-1">A server cannot bound the amplification on its own, as the amplification
+comes from the number of responding servers m, which is typically unknown
+to each server. Even if every server only replies with a small Echo
+challenge, the target receives m responses. Mitigation therefore has to
+happen both in how servers respond to group requests and where the fan-out
+is created.<a href="#section-2.3.1-1" class="pilcrow">¶</a></p>
+<p id="section-2.3.1-2">Servers can limit their contribution by not responding to unprotected
+group requests with more than a minimal response, by suppressing responses
+where the application permits (e.g., error responses), and by challenging
+the client with the Echo option <span>[<a href="#RFC9175" class="cite xref">RFC9175</a>]</span> before sending a large response
+or accepting an observe registration. <span>[<a href="#RFC10020" class="cite xref">RFC10020</a>]</span>
+requires group communication to be protected with Group OSCORE except for
+specific, well-defined unsecured steps such as early discovery, and
+requires that a server is not accessible for group communication in NoSec
+mode through the public Internet. It also says that servers should
+suppress error responses to group requests, should not accept group
+requests that cannot be authenticated, and should reply to clients whose
+address has not been validated with a 4.01 (Unauthorized) response
+containing an Echo option, also when Group OSCORE is used. It further
+notes that the No-Response option <span>[<a href="#RFC7967" class="cite xref">RFC7967</a>]</span> can be misused in NoSec mode
+to make servers send responses they would otherwise suppress, and that a
+server should only let an authenticated client relax response suppression
+in this way.<a href="#section-2.3.1-2" class="pilcrow">¶</a></p>
+<p id="section-2.3.1-3">A gateway that turns unicast requests into multicast requests is the
+amplification point: authenticating the requester, validating its source
+address, limiting the resources reachable over multicast, and rate-limiting
+emitted requests all help, and such gateways are best not exposed to
+untrusted networks.<a href="#section-2.3.1-3" class="pilcrow">¶</a></p>
+<p id="section-2.3.1-4">Protecting group requests with Group OSCORE
+<span>[<a href="#RFC10021" class="cite xref">RFC10021</a>]</span> prevents an attacker that is not a
+member of the group from triggering group responses. It does not prevent a
+group member (e.g., a compromised node) from sending a valid group request
+with a spoofed source address, as the address is not protected. Address
+validation with Echo is still needed in that case.<a href="#section-2.3.1-4" class="pilcrow">¶</a></p>
+<p id="section-2.3.1-5">Restricting the scope of the multicast addresses used and filtering
+multicast at network borders limit who can send group requests. When group
+requests are combined with observe, the mitigations in <a href="#mit-observe" class="auto internal xref">Section 2.2.1</a>
+also apply.<a href="#section-2.3.1-5" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="mitm-amplification-attacks">
+</section>
+</div>
+<div id="mitm">
 <section id="section-2.4">
-        <h3 id="name-mitm-amplification-attacks">
-<a href="#section-2.4" class="section-number selfRef">2.4. </a><a href="#name-mitm-amplification-attacks" class="section-name selfRef">MITM Amplification Attacks</a>
+        <h3 id="name-on-path-amplification-attac">
+<a href="#section-2.4" class="section-number selfRef">2.4. </a><a href="#name-on-path-amplification-attac" class="section-name selfRef">On-Path Amplification Attacks</a>
         </h3>
-<p id="section-2.4-1">TLS and DTLS without Connection ID <span>[<a href="#RFC9146" class="cite xref">RFC9146</a>]</span><span>[<a href="#RFC9147" class="cite xref">RFC9147</a>]</span> validate the IP address and port of the other peer, binds them to the connection, and do not allow them to change. DTLS with Connection ID allows the IP address and port to change at any time. As the source address is not protected, an MITM attacker can change the address. Note that an MITM attacker is a more capable attacker then an attacker just spoofing the source address. It can be discussed if and how much such an attack is reasonable for DDoS, but DTLS 1.3 states that "This attack is of concern when there is a large asymmetry of request/response message sizes." <span>[<a href="#RFC9147" class="cite xref">RFC9147</a>]</span>.<a href="#section-2.4-1" class="pilcrow">¶</a></p>
-<p id="section-2.4-2">DTLS 1.2 with Connection ID <span>[<a href="#RFC9146" class="cite xref">RFC9146</a>]</span> requires that "the receiver MUST NOT replace the address" unless “there is a strategy for ensuring that the new peer address is able to receive and process DTLS records” but does not give more details than that. It seems like the receiver can start using the new peer address and test that it is able to receive and process DTLS records at some later point. DTLS 1.3 with Connection ID <span>[<a href="#RFC9147" class="cite xref">RFC9147</a>]</span> requires that "implementations MUST NOT update the address" unless “they first perform some reachability test” but does not give more details than that. OSCORE <span>[<a href="#RFC8613" class="cite xref">RFC8613</a>]</span> does not discuss address updates, but it can be assumed that most servers send responses to the address it received the request from without any reachability test. A difference between (D)TLS and OSCORE is that in DTLS the updated address is used for all future records, while in OSCORE a new address is only used for responses to a specific request.<a href="#section-2.4-2" class="pilcrow">¶</a></p>
-<p id="section-2.4-3">An MITM amplification attack updating the client's source address in an observe registration is illustrated in <a href="#amp_mitm_client" class="auto internal xref">Figure 7</a>. This attack is possible in OSCORE and DTLS with Connection ID. The server will send notifications to the Victim until it at some unspecified point requires an acknowledgement <span>[<a href="#RFC7641" class="cite xref">RFC7641</a>]</span>. In DTLS 1.2 the reachability test might be done at a later point. In OSCORE a reachability test is likely not done.<a href="#section-2.4-3" class="pilcrow">¶</a></p>
-<span id="name-mitm-amplification-attack-b"></span><div id="amp_mitm_client">
+<p id="section-2.4-1">TLS and DTLS without Connection ID <span>[<a href="#RFC9146" class="cite xref">RFC9146</a>]</span><span>[<a href="#RFC9147" class="cite xref">RFC9147</a>]</span> validate the IP address and port of the other peer, bind them to the connection, and do not allow them to change. DTLS with Connection ID allows the IP address and port to change at any time. As the source address is not protected, an on-path attacker can change the address. Note that an on-path attacker is a more capable attacker than an attacker just spoofing the source address. It can be discussed if and how much such an attack is reasonable for DDoS, but DTLS 1.3 states that "This attack is of concern when there is a large asymmetry of request/response message sizes." <span>[<a href="#RFC9147" class="cite xref">RFC9147</a>]</span>. Unlike the attacks in the previous sections, which an attacker can launch at any time, an on-path attacker cannot create valid records and has to wait for the legitimate peer to send one. This makes the attack opportunistic and less attractive.<a href="#section-2.4-1" class="pilcrow">¶</a></p>
+<p id="section-2.4-2">DTLS 1.2 with Connection ID <span>[<a href="#RFC9146" class="cite xref">RFC9146</a>]</span> requires that "the receiver MUST NOT replace the address" unless "there is a strategy for ensuring that the new peer address is able to receive and process DTLS records" but does not give more details than that. It seems like the receiver can start using the new peer address and test that it is able to receive and process DTLS records at some later point. DTLS 1.3 with Connection ID <span>[<a href="#RFC9147" class="cite xref">RFC9147</a>]</span> requires that "implementations MUST NOT update the address" unless "they first perform some reachability test" but does not give more details than that. OSCORE <span>[<a href="#RFC8613" class="cite xref">RFC8613</a>]</span> does not discuss address updates, but it can be assumed that most servers send responses to the address it received the request from without any reachability test. A difference between (D)TLS and OSCORE is that in DTLS the updated address is used for all future records, while in OSCORE a new address is only used for responses to a specific request. In practice the difference depends on the roles and the implementation: a CoAP server using DTLS typically also only sends responses to the source address of the most recent request, and many clients do not update the server's address at all. The Return Routability Check (RRC) <span>[<a href="#RFC9853" class="cite xref">RFC9853</a>]</span> specifies the reachability test that <span>[<a href="#RFC9146" class="cite xref">RFC9146</a>]</span> and <span>[<a href="#RFC9147" class="cite xref">RFC9147</a>]</span> leave open.<a href="#section-2.4-2" class="pilcrow">¶</a></p>
+<p id="section-2.4-3">An on-path amplification attack updating the client's source address in an observe registration is illustrated in <a href="#amp_mitm_client" class="auto internal xref">Figure 7</a>. This attack is possible in OSCORE and DTLS with Connection ID. The server will send notifications to the Victim until it requires an acknowledgement, which <span>[<a href="#RFC7641" class="cite xref">RFC7641</a>]</span> only mandates at least every 24 hours. In DTLS 1.2 without RRC the reachability test might be done at a later point. In OSCORE a reachability test is likely not done.<a href="#section-2.4-3" class="pilcrow">¶</a></p>
+<span id="name-on-path-amplification-attack"></span><div id="amp_mitm_client">
 <figure id="figure-7">
           <div id="section-2.4-4.1">
             <div class="alignCenter art-svg artwork" id="section-2.4-4.1.1">
@@ -1948,12 +2114,12 @@ the amplification factor is c <span class="contact-name">⋅</span> n <span clas
 </div>
 </div>
 <figcaption><a href="#figure-7" class="selfRef">Figure 7</a>:
-<a href="#name-mitm-amplification-attack-b" class="selfRef">MITM Amplification attack by updating the client's source address in a observe registration request</a>
+<a href="#name-on-path-amplification-attack" class="selfRef">On-path amplification attack by updating the client's source address in an observe registration request</a>
           </figcaption></figure>
 </div>
-<p id="section-2.4-5">Where 'S' means the MITM attacker is changing the source address of the message and 'D' means the MITM attacker is changing the destination address of the message.<a href="#section-2.4-5" class="pilcrow">¶</a></p>
-<p id="section-2.4-6">An MITM amplification attack updating the server's source address is illustrated in <a href="#amp_mitm_server" class="auto internal xref">Figure 8</a>. This attack is possible in DTLS with Connection ID. In DTLS 1.2 the reachability test might be done at a later point.<a href="#section-2.4-6" class="pilcrow">¶</a></p>
-<span id="name-mitm-amplification-attack-by"></span><div id="amp_mitm_server">
+<p id="section-2.4-5">Where 'S' means the on-path attacker is changing the source address of the message and 'D' means the on-path attacker is changing the destination address of the message.<a href="#section-2.4-5" class="pilcrow">¶</a></p>
+<p id="section-2.4-6">An on-path amplification attack updating the server's source address is illustrated in <a href="#amp_mitm_server" class="auto internal xref">Figure 8</a>. This attack is possible in DTLS with Connection ID. In DTLS 1.2 without RRC the reachability test might be done at a later point.<a href="#section-2.4-6" class="pilcrow">¶</a></p>
+<span id="name-on-path-amplification-attack-"></span><div id="amp_mitm_server">
 <figure id="figure-8">
           <div id="section-2.4-7.1">
             <div class="alignCenter art-svg artwork" id="section-2.4-7.1.1">
@@ -1995,7 +2161,7 @@ the amplification factor is c <span class="contact-name">⋅</span> n <span clas
                   <text x="88" y="52">|</text>
                   <text x="144" y="52">|</text>
                   <text x="272" y="68">Code:</text>
-                  <text x="316" y="68">0.01</text>
+                  <text x="316" y="68">0.02</text>
                   <text x="364" y="68">(POST)</text>
                   <text x="60" y="84">POST</text>
                   <text x="256" y="84">Uri-Path:</text>
@@ -2017,7 +2183,7 @@ the amplification factor is c <span class="contact-name">⋅</span> n <span clas
                   <text x="172" y="212">....</text>
                   <text x="88" y="228">|</text>
                   <text x="272" y="244">Code:</text>
-                  <text x="316" y="244">0.01</text>
+                  <text x="316" y="244">0.02</text>
                   <text x="364" y="244">(POST)</text>
                   <text x="60" y="260">POST</text>
                   <text x="256" y="260">Uri-Path:</text>
@@ -2025,7 +2191,7 @@ the amplification factor is c <span class="contact-name">⋅</span> n <span clas
                   <text x="260" y="276">Payload:</text>
                   <text x="388" y="276">surveillance_1139.hevc</text>
                   <text x="272" y="308">Code:</text>
-                  <text x="316" y="308">0.01</text>
+                  <text x="316" y="308">0.02</text>
                   <text x="364" y="308">(POST)</text>
                   <text x="60" y="324">POST</text>
                   <text x="256" y="324">Uri-Path:</text>
@@ -2040,9 +2206,134 @@ the amplification factor is c <span class="contact-name">⋅</span> n <span clas
 </div>
 </div>
 <figcaption><a href="#figure-8" class="selfRef">Figure 8</a>:
-<a href="#name-mitm-amplification-attack-by" class="selfRef">MITM Amplification attack by updating the server's source address in a response</a>
+<a href="#name-on-path-amplification-attack-" class="selfRef">On-path amplification attack by updating the server's source address in a response</a>
           </figcaption></figure>
 </div>
+<div id="mit-mitm">
+<section id="section-2.4.1">
+          <h4 id="name-mitigations-4">
+<a href="#section-2.4.1" class="section-number selfRef">2.4.1. </a><a href="#name-mitigations-4" class="section-name selfRef">Mitigations</a>
+          </h4>
+<p id="section-2.4.1-1">These attacks depend on an endpoint sending to a new peer address that has
+not been shown to be an address of the peer.<a href="#section-2.4.1-1" class="pilcrow">¶</a></p>
+<p id="section-2.4.1-2">For DTLS with Connection ID, RRC <span>[<a href="#RFC9853" class="cite xref">RFC9853</a>]</span> provides the reachability
+test. With RRC, an endpoint that observes a change of the peer's address
+stops sending, or limits the data it sends to the new address to three
+times the data received from it, until the check has completed, and only
+then updates the address. <span>[<a href="#RFC9853" class="cite xref">RFC9853</a>]</span> also allows an application-specific
+mechanism such as the Echo option <span>[<a href="#RFC9175" class="cite xref">RFC9175</a>]</span> to be used instead of RRC.
+Not enabling the Connection ID <span>[<a href="#RFC9146" class="cite xref">RFC9146</a>]</span><span>[<a href="#RFC9147" class="cite xref">RFC9147</a>]</span> where peer address
+changes are not needed removes the attack.<a href="#section-2.4.1-2" class="pilcrow">¶</a></p>
+<p id="section-2.4.1-3">For OSCORE, a server that receives a request from a new address can
+challenge it with the Echo option <span>[<a href="#RFC9175" class="cite xref">RFC9175</a>]</span> before sending a large
+response or accepting an observe registration. This is especially
+relevant as the common behavior is to reply to whatever address a request
+arrived from.<a href="#section-2.4.1-3" class="pilcrow">¶</a></p>
+<p id="section-2.4.1-4">A reachability test only shows that someone who is able to receive packets
+sent to the new address took part in the exchange. It stops an attacker
+that can change the source address of packets from the peer but cannot
+intercept packets sent to the victim. It does not stop the attacker in
+<a href="#amp_mitm_client" class="auto internal xref">Figure 7</a>, which also redirects the test to the peer; this
+limitation is also stated in <span>[<a href="#RFC9147" class="cite xref">RFC9147</a>]</span> and <span>[<a href="#RFC9853" class="cite xref">RFC9853</a>]</span>. Against
+such an attacker the damage can only be bounded: by an anti-amplification
+limit, by repeating the test, and, for observe, by the mitigations in
+<a href="#mit-observe" class="auto internal xref">Section 2.2.1</a>.<a href="#section-2.4.1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="other">
+<section id="section-2.5">
+        <h3 id="name-amplification-attacks-using-o">
+<a href="#section-2.5" class="section-number selfRef">2.5. </a><a href="#name-amplification-attacks-using-o" class="section-name selfRef">Amplification Attacks using Other CoAP Mechanisms</a>
+        </h3>
+<p id="section-2.5-1">Block-wise transfer: With the Block2 option <span>[<a href="#RFC7959" class="cite xref">RFC7959</a>]</span>, each request
+results in at most one block, and the block size is at most 1024 bytes. A
+server that uses block-wise transfer for large representations therefore
+bounds the amplification factor of each request, and block-wise transfer
+is a mitigation rather than an attack vector. <span>[<a href="#RFC7959" class="cite xref">RFC7959</a>]</span> itself describes
+offering large representations only in relatively small blocks as a way
+to reduce amplification. A client can ask for a block size of up to 1024
+bytes, but the server is free to use a smaller size and should do so
+towards an address that has not been validated. When Block2 is combined
+with observe, each notification carries only the first block. The Block1 option can be used
+to upload a large representation in the chosen-factor attack in
+<a href="#ampmulti_post" class="auto internal xref">Figure 2</a> even when the server limits the size of individual
+requests. With the Q-Block2 option <span>[<a href="#RFC9177" class="cite xref">RFC9177</a>]</span>, a single request can
+ask for the entire body, and the server sends the blocks as a series of
+non-confirmable messages without waiting for further requests. If the
+client does not respond, the blocks are sent in sets of MAX_PAYLOADS
+(default 10) with a delay of a few seconds between the sets, and the
+transfer is subject to PROBING_RATE. The amplification is then similar to
+observe: if each block is c times larger than the request and the body
+consists of n blocks, the amplification factor is c <span class="contact-name">⋅</span> n. When
+Q-Block2 is combined with observe, every notification is sent as a
+complete body. <span>[<a href="#RFC9177" class="cite xref">RFC9177</a>]</span> does not recommend the use of the Q-Block
+options in NoSec mode and requires servers to ignore multicast requests
+that contain the Q-Block2 option. Where the options are used, validating
+the address before starting a transfer is as important as for observe.<a href="#section-2.5-1" class="pilcrow">¶</a></p>
+<p id="section-2.5-2">Resource Directory: The lookup interface of a Resource Directory
+<span>[<a href="#RFC9176" class="cite xref">RFC9176</a>]</span> returns lists of links that can be significantly larger than
+the request, and <span>[<a href="#RFC9176" class="cite xref">RFC9176</a>]</span> notes that Resource Directories are prone to
+amplification for this reason. If registration is open, an attacker can
+increase the size by registering endpoints and links, as in the
+chosen-factor attack in <a href="#ampmulti_post" class="auto internal xref">Figure 2</a>. A lookup can also be observed,
+in which case the attacks using observe apply and the attacker can trigger
+notifications by registering. Lookups are subject to the mitigations in
+<a href="#mit-simple" class="auto internal xref">Section 2.1.1</a> and <a href="#mit-observe" class="auto internal xref">Section 2.2.1</a>, and registration should require
+authorization. In simple registration, the registrant sends a POST
+request without payload, and the Resource Directory then sends a GET
+request for /.well-known/core to the source address of that request. A
+simple registration request with a spoofed source address therefore makes
+the Resource Directory send a request to the target. This gives little
+amplification but hides the attacker. <span>[<a href="#RFC9176" class="cite xref">RFC9176</a>]</span> describes verifying the
+source address of the simple registration request with the Echo option,
+which also prevents this.<a href="#section-2.5-2" class="pilcrow">¶</a></p>
+<p id="section-2.5-3">Publish-subscribe: Subscribing to a topic at a broker
+<span>[<a href="#I-D.ietf-core-coap-pubsub" class="cite xref">I-D.ietf-core-coap-pubsub</a>]</span> is an observe registration on the topic-data
+resource, and publishing is a PUT request to the same resource. The
+attacks using observe therefore apply to the broker, and an attacker that
+is allowed to publish controls both the rate and the size of the
+notifications. <span>[<a href="#I-D.ietf-core-coap-pubsub" class="cite xref">I-D.ietf-core-coap-pubsub</a>]</span> requires communication
+between clients and the broker to be secured, so attacks with a spoofed
+source address only apply to brokers that do not follow this, but the
+attacks in <a href="#mitm" class="auto internal xref">Section 2.4</a> remain. The mitigations in <a href="#mit-observe" class="auto internal xref">Section 2.2.1</a> apply. The
+broker can in addition enforce access control for publication and
+subscription, limit the number of subscribers per topic, limit the rate of
+publications, and configure how often notifications are sent as
+confirmable messages.<a href="#section-2.5-3" class="pilcrow">¶</a></p>
+<p id="section-2.5-4">Group membership configuration: <span>[<a href="#RFC7390" class="cite xref">RFC7390</a>]</span> defines an optional interface
+where a client configures a CoAP endpoint to join an IP multicast group
+with a unicast request. An attacker that is allowed to use this interface
+on a target makes the network deliver all traffic sent to the group to the
+target for as long as the membership lasts, without spoofing any address,
+and adds the target to the m servers that respond to group requests.
+<span>[<a href="#RFC7390" class="cite xref">RFC7390</a>]</span> recommends that only authorized controllers are allowed to
+configure group membership. <span>[<a href="#RFC10020" class="cite xref">RFC10020</a>]</span> obsoletes <span>[<a href="#RFC7390" class="cite xref">RFC7390</a>]</span> and notes
+that this interface has not been considered for deployment, so the attack
+mainly concerns other interfaces with the same function. Endpoints that
+implement such an interface should not offer it without authorization.<a href="#section-2.5-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="mit-general">
+<section id="section-2.6">
+        <h3 id="name-deployment-and-network-miti">
+<a href="#section-2.6" class="section-number selfRef">2.6. </a><a href="#name-deployment-and-network-miti" class="section-name selfRef">Deployment and Network Mitigations</a>
+        </h3>
+<p id="section-2.6-1">All the attacks except those in <a href="#mitm" class="auto internal xref">Section 2.4</a> rely on a spoofed source address.
+Network ingress filtering <span>[<a href="#RFC2827" class="cite xref">RFC2827</a>]</span> <span>[<a href="#RFC3704" class="cite xref">RFC3704</a>]</span> <span>[<a href="#RFC8704" class="cite xref">RFC8704</a>]</span> in the networks where
+attackers are located prevents the spoofing of addresses outside the
+prefixes of that network, and operators of IoT networks
+should deploy it so that their own compromised nodes cannot spoof
+the addresses of victims in other networks. It does not prevent a node
+from spoofing the address of another node within the same permitted
+prefix. Ingress filtering is also outside the control of the server
+that is used for amplification, and cannot be relied on.<a href="#section-2.6-1" class="pilcrow">¶</a></p>
+<p id="section-2.6-2">CoAP servers and gateways that support NoSec should not be reachable from
+the Internet unless this is needed, and when it is needed, the resources
+available without address validation should be restricted. Limiting the
+total outgoing bandwidth of a server limits its contribution to an attack,
+but as discussed in <a href="#summary" class="auto internal xref">Section 3</a> it is not sufficient on its own.<a href="#section-2.6-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -2053,21 +2344,42 @@ the amplification factor is c <span class="contact-name">⋅</span> n <span clas
 <a href="#section-3" class="section-number selfRef">3. </a><a href="#name-summary" class="section-name selfRef">Summary</a>
       </h2>
 <p id="section-3-1">CoAP has always considered amplification attacks, but most of the requirements in
-<span>[<a href="#RFC7252" class="cite xref">RFC7252</a>]</span>, <span>[<a href="#RFC7641" class="cite xref">RFC7641</a>]</span>, <span>[<a href="#RFC9175" class="cite xref">RFC9175</a>]</span>, and
-<span>[<a href="#I-D.ietf-core-groupcomm-bis" class="cite xref">I-D.ietf-core-groupcomm-bis</a>]</span> are "SHOULD" instead of "MUST", it is
-undefined what a "large amplification factor" is, <span>[<a href="#RFC7641" class="cite xref">RFC7641</a>]</span> does not specify
-how many notifications that can be sent before a potentially spoofable
-acknowledgement must be sent, and in several cases the "SHOULD" level is
-further softened by “If possible" and "generally". <span>[<a href="#I-D.ietf-core-conditional-attributes" class="cite xref">I-D.ietf-core-conditional-attributes</a>]</span>
-does not have any amplification attack considerations.<a href="#section-3-1" class="pilcrow">¶</a></p>
-<p id="section-3-2">QUIC <span>[<a href="#RFC9000" class="cite xref">RFC9000</a>]</span> mandates that ”an endpoint MUST limit the amount of data it sends
+<span>[<a href="#RFC7252" class="cite xref">RFC7252</a>]</span>, <span>[<a href="#RFC7641" class="cite xref">RFC7641</a>]</span>, and <span>[<a href="#RFC9175" class="cite xref">RFC9175</a>]</span> are "SHOULD" instead of "MUST" and
+in some cases the "SHOULD" level is further softened by "If possible".
+<span>[<a href="#RFC7252" class="cite xref">RFC7252</a>]</span> does not define what a "large amplification factor" is;
+<span>[<a href="#RFC9175" class="cite xref">RFC9175</a>]</span> refers to the factor of three in <span>[<a href="#RFC9000" class="cite xref">RFC9000</a>]</span> as acceptable for
+unconstrained applications but does not make it a requirement. <span>[<a href="#RFC7641" class="cite xref">RFC7641</a>]</span>
+requires servers to strictly limit the number of notifications sent
+between acknowledgements but does not specify how many notifications that
+can be sent before a potentially spoofable acknowledgement must be sent
+(only that a confirmable notification is sent at least every 24 hours).
+<span>[<a href="#RFC10020" class="cite xref">RFC10020</a>]</span> is stricter for group communication: it requires
+Group OSCORE except for specific, well-defined unsecured steps and forbids
+servers from being accessible for group communication in NoSec mode
+through the public Internet. Its requirements to not accept
+unauthenticated group requests, to not provide large amplification
+factors, and to use the Echo option are however still "SHOULD".
+<span>[<a href="#I-D.ietf-core-conditional-attributes" class="cite xref">I-D.ietf-core-conditional-attributes</a>]</span> notes that a server may refuse an
+observation that uses c.pmax or c.epmax values below an
+implementation-specific threshold, but does not give any values.<a href="#section-3-1" class="pilcrow">¶</a></p>
+<p id="section-3-2">QUIC <span>[<a href="#RFC9000" class="cite xref">RFC9000</a>]</span> mandates that "an endpoint MUST limit the amount of data it sends
 to the unvalidated address to three times the amount of data received from that
-address” without any exceptions. This approach should be seen as current best practice
+address". The requirement is unconditional for an endpoint that responds to packets
+from an unvalidated address. This approach should be seen as current best practice
 for non-constrained devices.<a href="#section-3-2" class="pilcrow">¶</a></p>
 <p id="section-3-3">While it is clear when a QUIC implementation violates the requirement in <span>[<a href="#RFC9000" class="cite xref">RFC9000</a>]</span>, it
 is not clear when a CoAP implementation violates the requirement in <span>[<a href="#RFC7252" class="cite xref">RFC7252</a>]</span>,
-<span>[<a href="#RFC7641" class="cite xref">RFC7641</a>]</span>, <span>[<a href="#RFC9175" class="cite xref">RFC9175</a>]</span>, and <span>[<a href="#I-D.ietf-core-groupcomm-bis" class="cite xref">I-D.ietf-core-groupcomm-bis</a>]</span>.<a href="#section-3-3" class="pilcrow">¶</a></p>
-<p id="section-3-4">In CoAP, an address can be validated with a security protocol or by using the Echo Option <span>[<a href="#RFC9175" class="cite xref">RFC9175</a>]</span>. Restricting the bandwidth per server is not enough as the number of servers the attacker can use is typically unknown. For multicast requests, anti-amplification limits and the Echo Option do not really work unless the number of servers sending responses is known. Even if the responses have the same size as the request, the amplification factor from m servers is m, where m is typically unknown. While DoS attacks from CoAP servers accessible over the Internet pose the largest threat, an attacker on a local network (e.g., a compromised node) might use local CoAP servers to attack targets on the Internet or on the local network.<a href="#section-3-4" class="pilcrow">¶</a></p>
+<span>[<a href="#RFC7641" class="cite xref">RFC7641</a>]</span>, <span>[<a href="#RFC9175" class="cite xref">RFC9175</a>]</span>, and <span>[<a href="#RFC10020" class="cite xref">RFC10020</a>]</span>.<a href="#section-3-3" class="pilcrow">¶</a></p>
+<p id="section-3-4">In CoAP, an address can be validated by the handshake of a security protocol, by RRC <span>[<a href="#RFC9853" class="cite xref">RFC9853</a>]</span>, or by using the Echo Option <span>[<a href="#RFC9175" class="cite xref">RFC9175</a>]</span>. DTLS with Connection ID and OSCORE do not by themselves validate an address that has changed, see <a href="#mitm" class="auto internal xref">Section 2.4</a>. Restricting the bandwidth per server is not enough as the number of servers the attacker can use is typically unknown. For multicast requests, anti-amplification limits and the Echo Option only bound the contribution of each server and do not bound the total unless the number of servers sending responses is known. Even if the responses have the same size as the request, the amplification factor from m servers is m, where m is typically unknown. While DoS attacks from CoAP servers accessible over the Internet pose the largest threat, an attacker on a local network (e.g., a compromised node) might use local CoAP servers to attack targets on the Internet or on the local network.<a href="#section-3-4" class="pilcrow">¶</a></p>
+<p id="section-3-5">This document describes mitigations for each type of attack in
+<a href="#mit-simple" class="auto internal xref">Section 2.1.1</a>, <a href="#mit-observe" class="auto internal xref">Section 2.2.1</a>, <a href="#mit-group" class="auto internal xref">Section 2.3.1</a>, <a href="#other" class="auto internal xref">Section 2.5</a>, <a href="#mit-mitm" class="auto internal xref">Section 2.4.1</a>,
+and <a href="#mit-general" class="auto internal xref">Section 2.6</a>. The common elements are to validate the address of
+the peer before sending more than a small multiple of what was received,
+to validate it again when the address changes or after a bounded amount of
+unacknowledged data, to limit the parameters an unvalidated peer can
+control (payload sizes, number of observations, notification frequency),
+and to authenticate requesters where a single request is fanned out to
+several servers.<a href="#section-3-5" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="security-considerations">
@@ -2094,47 +2406,63 @@ is not clear when a CoAP implementation violates the requirement in <span>[<a hr
 <dl class="references">
 <dt id="DDoS-Infra">[DDoS-Infra]</dt>
       <dd>
-<span class="refTitle">"Critical Infrastructure Under Attack"</span>, <span class="seriesInfo">Dark Reading </span>, <time datetime="2021-11" class="refDate">November 2021</time>, <span>&lt;<a href="https://www.darkreading.com/cyberattacks-data-breaches/critical-infrastructure-under-attack">https://www.darkreading.com/cyberattacks-data-breaches/critical-infrastructure-under-attack</a>&gt;</span>. </dd>
+<span class="refAuthor">Wilczek, M.</span>, <span class="refTitle">"Critical Infrastructure Under Attack"</span>, <span class="seriesInfo">Dark Reading </span>, <time datetime="2021-05" class="refDate">May 2021</time>, <span>&lt;<a href="https://www.darkreading.com/cyberattacks-data-breaches/critical-infrastructure-under-attack">https://www.darkreading.com/cyberattacks-data-breaches/critical-infrastructure-under-attack</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.ietf-core-coap-pubsub">[I-D.ietf-core-coap-pubsub]</dt>
+      <dd>
+<span class="refAuthor">Jimenez, J.</span>, <span class="refAuthor">Koster, M.</span>, and <span class="refAuthor">A. Keränen</span>, <span class="refTitle">"A publish-subscribe architecture for the Constrained Application Protocol (CoAP)"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-core-coap-pubsub-22</span>, <time datetime="2026-11-02" class="refDate">2 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-core-coap-pubsub-22">https://datatracker.ietf.org/doc/html/draft-ietf-core-coap-pubsub-22</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="I-D.ietf-core-conditional-attributes">[I-D.ietf-core-conditional-attributes]</dt>
       <dd>
-<span class="refAuthor">Silverajan, B.</span>, <span class="refAuthor">Koster, M.</span>, and <span class="refAuthor">A. Soloway</span>, <span class="refTitle">"Conditional Attributes for Constrained RESTful Environments"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-core-conditional-attributes-08</span>, <time datetime="2024-10-17" class="refDate">17 October 2024</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-core-conditional-attributes-08">https://datatracker.ietf.org/doc/html/draft-ietf-core-conditional-attributes-08</a>&gt;</span>. </dd>
+<span class="refAuthor">Silverajan, B.</span>, <span class="refAuthor">Koster, M.</span>, and <span class="refAuthor">A. Soloway</span>, <span class="refTitle">"Conditional Query Parameters for CoAP Observe"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-core-conditional-attributes-14</span>, <time datetime="2026-09-14" class="refDate">14 September 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-core-conditional-attributes-14">https://datatracker.ietf.org/doc/html/draft-ietf-core-conditional-attributes-14</a>&gt;</span>. </dd>
 <dd class="break"></dd>
-<dt id="I-D.ietf-core-groupcomm-bis">[I-D.ietf-core-groupcomm-bis]</dt>
+<dt id="RFC2827">[RFC2827]</dt>
       <dd>
-<span class="refAuthor">Dijk, E.</span>, <span class="refAuthor">Wang, C.</span>, and <span class="refAuthor">M. Tiloca</span>, <span class="refTitle">"Group Communication for the Constrained Application Protocol (CoAP)"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-core-groupcomm-bis-12</span>, <time datetime="2024-10-21" class="refDate">21 October 2024</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-core-groupcomm-bis-12">https://datatracker.ietf.org/doc/html/draft-ietf-core-groupcomm-bis-12</a>&gt;</span>. </dd>
+<span class="refAuthor">Ferguson, P.</span> and <span class="refAuthor">D. Senie</span>, <span class="refTitle">"Network Ingress Filtering: Defeating Denial of Service Attacks which employ IP Source Address Spoofing"</span>, <span class="seriesInfo">BCP 38</span>, <span class="seriesInfo">RFC 2827</span>, <span class="seriesInfo">DOI 10.17487/RFC2827</span>, <time datetime="2000-05" class="refDate">May 2000</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc2827">https://www.rfc-editor.org/rfc/rfc2827</a>&gt;</span>. </dd>
 <dd class="break"></dd>
-<dt id="I-D.ietf-core-oscore-groupcomm">[I-D.ietf-core-oscore-groupcomm]</dt>
+<dt id="RFC3704">[RFC3704]</dt>
       <dd>
-<span class="refAuthor">Tiloca, M.</span>, <span class="refAuthor">Selander, G.</span>, <span class="refAuthor">Palombini, F.</span>, <span class="refAuthor">Mattsson, J. P.</span>, and <span class="refAuthor">R. Höglund</span>, <span class="refTitle">"Group Object Security for Constrained RESTful Environments (Group OSCORE)"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-core-oscore-groupcomm-23</span>, <time datetime="2024-09-26" class="refDate">26 September 2024</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-core-oscore-groupcomm-23">https://datatracker.ietf.org/doc/html/draft-ietf-core-oscore-groupcomm-23</a>&gt;</span>. </dd>
+<span class="refAuthor">Baker, F.</span> and <span class="refAuthor">P. Savola</span>, <span class="refTitle">"Ingress Filtering for Multihomed Networks"</span>, <span class="seriesInfo">BCP 84</span>, <span class="seriesInfo">RFC 3704</span>, <span class="seriesInfo">DOI 10.17487/RFC3704</span>, <time datetime="2004-03" class="refDate">March 2004</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc3704">https://www.rfc-editor.org/rfc/rfc3704</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC7252">[RFC7252]</dt>
       <dd>
 <span class="refAuthor">Shelby, Z.</span>, <span class="refAuthor">Hartke, K.</span>, and <span class="refAuthor">C. Bormann</span>, <span class="refTitle">"The Constrained Application Protocol (CoAP)"</span>, <span class="seriesInfo">RFC 7252</span>, <span class="seriesInfo">DOI 10.17487/RFC7252</span>, <time datetime="2014-06" class="refDate">June 2014</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7252">https://www.rfc-editor.org/rfc/rfc7252</a>&gt;</span>. </dd>
 <dd class="break"></dd>
+<dt id="RFC7390">[RFC7390]</dt>
+      <dd>
+<span class="refAuthor">Rahman, A., Ed.</span> and <span class="refAuthor">E. Dijk, Ed.</span>, <span class="refTitle">"Group Communication for the Constrained Application Protocol (CoAP)"</span>, <span class="seriesInfo">RFC 7390</span>, <span class="seriesInfo">DOI 10.17487/RFC7390</span>, <time datetime="2014-10" class="refDate">October 2014</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7390">https://www.rfc-editor.org/rfc/rfc7390</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="RFC7641">[RFC7641]</dt>
       <dd>
 <span class="refAuthor">Hartke, K.</span>, <span class="refTitle">"Observing Resources in the Constrained Application Protocol (CoAP)"</span>, <span class="seriesInfo">RFC 7641</span>, <span class="seriesInfo">DOI 10.17487/RFC7641</span>, <time datetime="2015-09" class="refDate">September 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7641">https://www.rfc-editor.org/rfc/rfc7641</a>&gt;</span>. </dd>
 <dd class="break"></dd>
-<dt id="RFC8152">[RFC8152]</dt>
+<dt id="RFC7959">[RFC7959]</dt>
       <dd>
-<span class="refAuthor">Schaad, J.</span>, <span class="refTitle">"CBOR Object Signing and Encryption (COSE)"</span>, <span class="seriesInfo">RFC 8152</span>, <span class="seriesInfo">DOI 10.17487/RFC8152</span>, <time datetime="2017-07" class="refDate">July 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8152">https://www.rfc-editor.org/rfc/rfc8152</a>&gt;</span>. </dd>
+<span class="refAuthor">Bormann, C.</span> and <span class="refAuthor">Z. Shelby, Ed.</span>, <span class="refTitle">"Block-Wise Transfers in the Constrained Application Protocol (CoAP)"</span>, <span class="seriesInfo">RFC 7959</span>, <span class="seriesInfo">DOI 10.17487/RFC7959</span>, <time datetime="2016-08" class="refDate">August 2016</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7959">https://www.rfc-editor.org/rfc/rfc7959</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7967">[RFC7967]</dt>
+      <dd>
+<span class="refAuthor">Bhattacharyya, A.</span>, <span class="refAuthor">Bandyopadhyay, S.</span>, <span class="refAuthor">Pal, A.</span>, and <span class="refAuthor">T. Bose</span>, <span class="refTitle">"Constrained Application Protocol (CoAP) Option for No Server Response"</span>, <span class="seriesInfo">RFC 7967</span>, <span class="seriesInfo">DOI 10.17487/RFC7967</span>, <time datetime="2016-08" class="refDate">August 2016</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7967">https://www.rfc-editor.org/rfc/rfc7967</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC8323">[RFC8323]</dt>
       <dd>
 <span class="refAuthor">Bormann, C.</span>, <span class="refAuthor">Lemay, S.</span>, <span class="refAuthor">Tschofenig, H.</span>, <span class="refAuthor">Hartke, K.</span>, <span class="refAuthor">Silverajan, B.</span>, and <span class="refAuthor">B. Raymor, Ed.</span>, <span class="refTitle">"CoAP (Constrained Application Protocol) over TCP, TLS, and WebSockets"</span>, <span class="seriesInfo">RFC 8323</span>, <span class="seriesInfo">DOI 10.17487/RFC8323</span>, <time datetime="2018-02" class="refDate">February 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8323">https://www.rfc-editor.org/rfc/rfc8323</a>&gt;</span>. </dd>
 <dd class="break"></dd>
-<dt id="RFC8446">[RFC8446]</dt>
-      <dd>
-<span class="refAuthor">Rescorla, E.</span>, <span class="refTitle">"The Transport Layer Security (TLS) Protocol Version 1.3"</span>, <span class="seriesInfo">RFC 8446</span>, <span class="seriesInfo">DOI 10.17487/RFC8446</span>, <time datetime="2018-08" class="refDate">August 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8446">https://www.rfc-editor.org/rfc/rfc8446</a>&gt;</span>. </dd>
-<dd class="break"></dd>
 <dt id="RFC8613">[RFC8613]</dt>
       <dd>
 <span class="refAuthor">Selander, G.</span>, <span class="refAuthor">Mattsson, J.</span>, <span class="refAuthor">Palombini, F.</span>, and <span class="refAuthor">L. Seitz</span>, <span class="refTitle">"Object Security for Constrained RESTful Environments (OSCORE)"</span>, <span class="seriesInfo">RFC 8613</span>, <span class="seriesInfo">DOI 10.17487/RFC8613</span>, <time datetime="2019-07" class="refDate">July 2019</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8613">https://www.rfc-editor.org/rfc/rfc8613</a>&gt;</span>. </dd>
 <dd class="break"></dd>
+<dt id="RFC8704">[RFC8704]</dt>
+      <dd>
+<span class="refAuthor">Sriram, K.</span>, <span class="refAuthor">Montgomery, D.</span>, and <span class="refAuthor">J. Haas</span>, <span class="refTitle">"Enhanced Feasible-Path Unicast Reverse Path Forwarding"</span>, <span class="seriesInfo">BCP 84</span>, <span class="seriesInfo">RFC 8704</span>, <span class="seriesInfo">DOI 10.17487/RFC8704</span>, <time datetime="2020-02" class="refDate">February 2020</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8704">https://www.rfc-editor.org/rfc/rfc8704</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="RFC9000">[RFC9000]</dt>
       <dd>
 <span class="refAuthor">Iyengar, J., Ed.</span> and <span class="refAuthor">M. Thomson, Ed.</span>, <span class="refTitle">"QUIC: A UDP-Based Multiplexed and Secure Transport"</span>, <span class="seriesInfo">RFC 9000</span>, <span class="seriesInfo">DOI 10.17487/RFC9000</span>, <time datetime="2021-05" class="refDate">May 2021</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9000">https://www.rfc-editor.org/rfc/rfc9000</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9052">[RFC9052]</dt>
+      <dd>
+<span class="refAuthor">Schaad, J.</span>, <span class="refTitle">"CBOR Object Signing and Encryption (COSE): Structures and Process"</span>, <span class="seriesInfo">STD 96</span>, <span class="seriesInfo">RFC 9052</span>, <span class="seriesInfo">DOI 10.17487/RFC9052</span>, <time datetime="2022-08" class="refDate">August 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9052">https://www.rfc-editor.org/rfc/rfc9052</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC9146">[RFC9146]</dt>
       <dd>
@@ -2145,8 +2473,32 @@ is not clear when a CoAP implementation violates the requirement in <span>[<a hr
 <span class="refAuthor">Rescorla, E.</span>, <span class="refAuthor">Tschofenig, H.</span>, and <span class="refAuthor">N. Modadugu</span>, <span class="refTitle">"The Datagram Transport Layer Security (DTLS) Protocol Version 1.3"</span>, <span class="seriesInfo">RFC 9147</span>, <span class="seriesInfo">DOI 10.17487/RFC9147</span>, <time datetime="2022-04" class="refDate">April 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9147">https://www.rfc-editor.org/rfc/rfc9147</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC9175">[RFC9175]</dt>
-    <dd>
+      <dd>
 <span class="refAuthor">Amsüss, C.</span>, <span class="refAuthor">Preuß Mattsson, J.</span>, and <span class="refAuthor">G. Selander</span>, <span class="refTitle">"Constrained Application Protocol (CoAP): Echo, Request-Tag, and Token Processing"</span>, <span class="seriesInfo">RFC 9175</span>, <span class="seriesInfo">DOI 10.17487/RFC9175</span>, <time datetime="2022-02" class="refDate">February 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9175">https://www.rfc-editor.org/rfc/rfc9175</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9176">[RFC9176]</dt>
+      <dd>
+<span class="refAuthor">Amsüss, C., Ed.</span>, <span class="refAuthor">Shelby, Z.</span>, <span class="refAuthor">Koster, M.</span>, <span class="refAuthor">Bormann, C.</span>, and <span class="refAuthor">P. van der Stok</span>, <span class="refTitle">"Constrained RESTful Environments (CoRE) Resource Directory"</span>, <span class="seriesInfo">RFC 9176</span>, <span class="seriesInfo">DOI 10.17487/RFC9176</span>, <time datetime="2022-04" class="refDate">April 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9176">https://www.rfc-editor.org/rfc/rfc9176</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9177">[RFC9177]</dt>
+      <dd>
+<span class="refAuthor">Boucadair, M.</span> and <span class="refAuthor">J. Shallow</span>, <span class="refTitle">"Constrained Application Protocol (CoAP) Block-Wise Transfer Options Supporting Robust Transmission"</span>, <span class="seriesInfo">RFC 9177</span>, <span class="seriesInfo">DOI 10.17487/RFC9177</span>, <time datetime="2022-03" class="refDate">March 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9177">https://www.rfc-editor.org/rfc/rfc9177</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9846">[RFC9846]</dt>
+      <dd>
+<span class="refAuthor">Rescorla, E.</span>, <span class="refTitle">"The Transport Layer Security (TLS) Protocol Version 1.3"</span>, <span class="seriesInfo">RFC 9846</span>, <span class="seriesInfo">DOI 10.17487/RFC9846</span>, <time datetime="2026-07" class="refDate">July 2026</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9846">https://www.rfc-editor.org/rfc/rfc9846</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9853">[RFC9853]</dt>
+      <dd>
+<span class="refAuthor">Tschofenig, H., Ed.</span>, <span class="refAuthor">Kraus, A.</span>, and <span class="refAuthor">T. Fossati</span>, <span class="refTitle">"Return Routability Check for DTLS 1.2 and 1.3"</span>, <span class="seriesInfo">RFC 9853</span>, <span class="seriesInfo">DOI 10.17487/RFC9853</span>, <time datetime="2026-03" class="refDate">March 2026</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9853">https://www.rfc-editor.org/rfc/rfc9853</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC10020">[RFC10020]</dt>
+      <dd>
+<span class="refAuthor">Dijk, E.</span> and <span class="refAuthor">M. Tiloca</span>, <span class="refTitle">"Group Communication for the Constrained Application Protocol (CoAP)"</span>, <span class="seriesInfo">RFC 10020</span>, <span class="seriesInfo">DOI 10.17487/RFC10020</span>, <time datetime="2026-11" class="refDate">November 2026</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc10020">https://www.rfc-editor.org/rfc/rfc10020</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC10021">[RFC10021]</dt>
+    <dd>
+<span class="refAuthor">Tiloca, M.</span>, <span class="refAuthor">Selander, G.</span>, <span class="refAuthor">Palombini, F.</span>, <span class="refAuthor">Preuß Mattsson, J.</span>, and <span class="refAuthor">R. Höglund</span>, <span class="refTitle">"Group Object Security for Constrained RESTful Environments (Group OSCORE)"</span>, <span class="seriesInfo">RFC 10021</span>, <span class="seriesInfo">DOI 10.17487/RFC10021</span>, <time datetime="2026-11" class="refDate">November 2026</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc10021">https://www.rfc-editor.org/rfc/rfc10021</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 </dl>
 </section>
@@ -2165,8 +2517,10 @@ is not clear when a CoAP implementation violates the requirement in <span>[<a hr
 <span class="contact-name">Matthias Kovatsch</span>,
 <span class="contact-name">Achim Kraus</span>,
 <span class="contact-name">Sandeep Kumar</span>,
+<span class="contact-name">András Méhes</span>,
+<span class="contact-name">Michael Richardson</span>,
 and
-<span class="contact-name">András Méhes</span>
+<span class="contact-name">Mohit Sethi</span>
 for their valuable comments and feedback.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -2197,10 +2551,10 @@ for their valuable comments and feedback.<a href="#appendix-A-1" class="pilcrow"
 </address>
 <address class="vcard">
         <div dir="auto" class="left"><span class="fn nameRole">Christian Amsüss</span></div>
-<div dir="auto" class="left"><span class="org">Energy Harvesting Solutions</span></div>
+<div dir="auto" class="left"><span class="country-name">Austria</span></div>
 <div class="email">
 <span>Email:</span>
-<a href="mailto:c.amsuess@energyharvesting.at" class="email">c.amsuess@energyharvesting.at</a>
+<a href="mailto:christian@amsuess.com" class="email">christian@amsuess.com</a>
 </div>
 </address>
 </section>
