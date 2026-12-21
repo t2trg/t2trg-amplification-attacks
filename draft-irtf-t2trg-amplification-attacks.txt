@@ -5,8 +5,8 @@
 Thing-to-Thing                                         J. Preuß Mattsson
 Internet-Draft                                               G. Selander
 Intended status: Informational                                  Ericsson
-Expires: 22 June 2027                                          C. Amsüss
-                                                        19 December 2026
+Expires: 24 June 2027                                          C. Amsüss
+                                                        21 December 2026
 
 
 Amplification Attacks Using the Constrained Application Protocol (CoAP)
@@ -61,7 +61,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 22 June 2027.
+   This Internet-Draft will expire on 24 June 2027.
 
 Copyright Notice
 
